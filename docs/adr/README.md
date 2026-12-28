@@ -1,0 +1,13 @@
+# Architecture decision records
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](0001-windows-shell.md) | Windows UI: WinUI 3 | **Proposed, needs product owner approval** |
+| [0002](0002-linux-shell.md) | Linux UI: GTK4/libadwaita from C# | **Proposed, needs product owner approval** |
+| [0003](0003-platform-baselines.md) | Minimum OS versions | **Proposed, needs product owner approval** |
+| [0004](0004-wire-format.md) | Framing, limits, flow control | Accepted for v1 development |
+| [0005](0005-identity-and-pairing.md) | TLS identity and pairing | Accepted for v1 development |
+| [0006](0006-resume.md) | Resume deferred; chunk size | Accepted for v1 development |
+| [0007](0007-wired-transport.md) | Wired transport | No-go until the spike has evidence |
+| [0008](0008-ios-files-and-lifecycle.md) | iOS pickers and lifecycle | Proposed, depends on the device spike |
+| [0009](0009-receiving-files.md) | Staging, placement, cleanup | Accepted for v1 development |

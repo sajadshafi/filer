@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/desktop/Filer.Desktop.Protocol/Filer.Desktop.Protocol.csproj" />
+    <Project Path="src/desktop/Filer.Desktop.Core/Filer.Desktop.Core.csproj" />
+    <Project Path="src/desktop/Filer.Desktop.Storage/Filer.Desktop.Storage.csproj" />
+    <Project Path="src/desktop/Filer.Desktop.Transport/Filer.Desktop.Transport.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/desktop/Filer.Desktop.Tests/Filer.Desktop.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Filer.SpikeHost/Filer.SpikeHost.csproj" />
+  </Folder>
+</Solution>

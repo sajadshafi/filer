@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - run: dotnet build Filer.slnx -c Release
+      - run: dotnet format Filer.slnx --verify-no-changes --no-restore
+      - run: dotnet test tests/desktop/Filer.Desktop.Tests -c Release --no-build --blame-hang-timeout 2m
+
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 scripts/generate-fixtures.py
+      - run: git diff --exit-code tests/protocol-fixtures
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift test --package-path src/ios/FilerKit
+      - run: brew install xcodegen
+      - run: cd src/ios && xcodegen
+      - run: >
+          xcodebuild build -project src/ios/Filer.xcodeproj -scheme FilerSpike
+          -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
