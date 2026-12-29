@@ -51,5 +51,5 @@ jobs:
       - run: brew install xcodegen
       - run: cd src/ios && xcodegen
       - run: >
-          xcodebuild build -project src/ios/Filer.xcodeproj -scheme FilerSpike
+          xcodebuild build -project src/ios/Filer.xcodeproj -scheme Filer
           -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO

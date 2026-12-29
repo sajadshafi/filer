@@ -15,4 +15,6 @@ __pycache__/
 *.p12
 *.key
 *.mobileprovision
-src/ios/FilerSpike/Info.plist
+src/ios/*/Info.plist
+src/ios/*/*.entitlements
+src/ios/Local.xcconfig

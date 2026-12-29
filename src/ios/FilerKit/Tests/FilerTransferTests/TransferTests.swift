@@ -9,21 +9,9 @@ private final class Pipe: FrameTransport {
     private let inbox: AsyncStream<Frame>
     private let fill: AsyncStream<Frame>.Continuation
     private let peer: AsyncStream<Frame>.Continuation
-    private let reader: Reader
-
-    private actor Reader {
-        var iterator: AsyncStream<Frame>.Iterator
-        init(_ stream: AsyncStream<Frame>) { iterator = stream.makeAsyncIterator() }
-        func next() async -> Frame? {
-            var copy = iterator
-            let frame = await copy.next()
-            iterator = copy
-            return frame
-        }
-    }
 
     private init(_ inbox: AsyncStream<Frame>, _ fill: AsyncStream<Frame>.Continuation, _ peer: AsyncStream<Frame>.Continuation) {
-        (self.inbox, self.fill, self.peer, reader) = (inbox, fill, peer, Reader(inbox))
+        (self.inbox, self.fill, self.peer) = (inbox, fill, peer)
     }
 
     static func pair() -> (Pipe, Pipe) {
@@ -37,8 +25,8 @@ private final class Pipe: FrameTransport {
     }
 
     func receive() async throws -> Frame {
-        guard let frame = await reader.next() else { throw FilerError(.peerDisconnected, "Closed.") }
-        return frame
+        for await frame in inbox { return frame }
+        throw FilerError(.peerDisconnected, "Closed.")
     }
 
     func close() {
@@ -47,7 +35,7 @@ private final class Pipe: FrameTransport {
     }
 }
 
-private final class End {
+private final class End: Sendable {
     let session: TransferSession
     let updates: AsyncStream<TransferStatus>
     let inbox: URL

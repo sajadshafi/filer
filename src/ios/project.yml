@@ -1,34 +1,85 @@
-# XcodeGen project for the Phase 0 spike: `brew install xcodegen && cd src/ios && xcodegen`.
+# XcodeGen project: `brew install xcodegen && cd src/ios && xcodegen`.
 name: Filer
 options:
   bundleIdPrefix: dev.filer
   deploymentTarget:
     iOS: "17.0"
+configFiles:
+  Debug: Filer.xcconfig
+  Release: Filer.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.2"
+    CURRENT_PROJECT_VERSION: "1"
 packages:
   FilerKit:
     path: FilerKit
 targets:
-  FilerSpike:
+  Filer:
     type: application
     scheme: {}
     platform: iOS
-    sources: [FilerSpike]
+    sources: [Filer, Shared]
     dependencies:
       - package: FilerKit
         product: FilerNetwork
       - package: FilerKit
         product: FilerProtocol
+      - package: FilerKit
+        product: FilerTransfer
+      - target: FilerShare
     settings:
       base:
-        SWIFT_VERSION: "6.0"
-        TARGETED_DEVICE_FAMILY: "1"
-        PRODUCT_BUNDLE_IDENTIFIER: dev.filer.spike
-        CODE_SIGN_STYLE: Automatic
-    info:
-      path: FilerSpike/Info.plist
+        PRODUCT_BUNDLE_IDENTIFIER: $(FILER_BUNDLE_ID)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    entitlements:
+      path: Filer/Filer.entitlements
       properties:
-        CFBundleDisplayName: Filer Spike
+        com.apple.security.application-groups: [$(FILER_APP_GROUP)]
+    info:
+      path: Filer/Info.plist
+      properties:
+        CFBundleDisplayName: Filer
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
-        NSLocalNetworkUsageDescription: Filer finds your computer on this network and sends files directly to it.
-        NSBonjourServices: [_filer._tcp]
-        NSCameraUsageDescription: Filer uses the camera to scan the pairing code on your computer.
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        FilerAppGroup: $(FILER_APP_GROUP)
+        CFBundleURLTypes:
+          - CFBundleURLName: $(FILER_BUNDLE_ID)
+            CFBundleURLSchemes: [filer]
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSLocalNetworkUsageDescription: Filer connects directly to your computer to send and receive files.
+        NSCameraUsageDescription: Filer uses the camera to scan the code on your computer.
+        NSPhotoLibraryAddUsageDescription: Filer saves photos and videos you received to your library when you ask it to.
+  FilerShare:
+    type: app-extension
+    platform: iOS
+    sources: [FilerShare, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(FILER_BUNDLE_ID).share
+    entitlements:
+      path: FilerShare/FilerShare.entitlements
+      properties:
+        com.apple.security.application-groups: [$(FILER_APP_GROUP)]
+    info:
+      path: FilerShare/Info.plist
+      properties:
+        CFBundleDisplayName: Filer
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        FilerAppGroup: $(FILER_APP_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsFileWithMaxCount: 100
+              NSExtensionActivationSupportsImageWithMaxCount: 100
+              NSExtensionActivationSupportsMovieWithMaxCount: 100

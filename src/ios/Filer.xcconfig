@@ -1,0 +1,6 @@
+// Put your own values in Local.xcconfig next to this file; git ignores it.
+//   FILER_BUNDLE_ID = com.yourname.filer
+//   DEVELOPMENT_TEAM = ABCDE12345
+FILER_BUNDLE_ID = dev.filer.app
+#include? "Local.xcconfig"
+FILER_APP_GROUP = group.$(FILER_BUNDLE_ID)

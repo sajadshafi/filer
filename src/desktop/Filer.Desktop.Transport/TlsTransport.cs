@@ -108,7 +108,7 @@ public sealed class TlsListener : ITransferListener
             }, timeout.Token).ConfigureAwait(false);
             if (tls.NegotiatedApplicationProtocol != Alpn)
                 throw new AuthenticationException("The peer does not speak FWP.");
-            await _ready.Writer.WriteAsync(new TlsConnection(tls, _identity.Fingerprint, (socket.LocalEndPoint as IPEndPoint)?.Address), timeout.Token).ConfigureAwait(false);
+            await _ready.Writer.WriteAsync(new TlsConnection(tls, _identity.Fingerprint, socket), timeout.Token).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is AuthenticationException or IOException or OperationCanceledException or SocketException or ObjectDisposedException)
         {
@@ -134,12 +134,13 @@ public sealed class TlsListener : ITransferListener
 }
 
 /// <summary>Frames over an authenticated TLS stream.</summary>
-public sealed class TlsConnection(SslStream stream, byte[] serverFingerprint, IPAddress? localAddress = null) : ITransferConnection
+public sealed class TlsConnection(SslStream stream, byte[] serverFingerprint, Socket socket) : ITransferConnection
 {
     private readonly SemaphoreSlim _writeLock = new(1);
+    private int _disposed;
 
     public byte[] ServerFingerprint { get; } = serverFingerprint;
-    public IPAddress? LocalAddress { get; } = localAddress;
+    public IPAddress? LocalAddress { get; } = (socket.LocalEndPoint as IPEndPoint)?.Address;
 
     public ValueTask<Frame?> ReadAsync(CancellationToken cancellationToken) => FrameCodec.ReadAsync(stream, cancellationToken);
 
@@ -156,5 +157,28 @@ public sealed class TlsConnection(SslStream stream, byte[] serverFingerprint, IP
         }
     }
 
-    public ValueTask DisposeAsync() => stream.DisposeAsync();
+    /// <summary>
+    /// Closes without losing what was sent last. Closing a socket that still has unread data resets the
+    /// connection, and the peer would then discard our final message.
+    /// </summary>
+    public async ValueTask DisposeAsync()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            return;
+        try
+        {
+            using var limit = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+            socket.Shutdown(SocketShutdown.Send);
+            var scrap = new byte[16 * 1024];
+            while (await socket.ReceiveAsync(scrap, limit.Token).ConfigureAwait(false) > 0)
+            {
+            }
+        }
+        catch (Exception ex) when (ex is SocketException or ObjectDisposedException or OperationCanceledException)
+        {
+            // Already gone, or the peer is still talking. Either way it is time to close.
+        }
+
+        await stream.DisposeAsync().ConfigureAwait(false);
+    }
 }

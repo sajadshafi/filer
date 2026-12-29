@@ -76,7 +76,7 @@ internal sealed class TestHost : IAsyncDisposable, IPairingApprover
                 RemoteCertificateValidationCallback = (_, certificate, _, _) =>
                     KeyFingerprint.OfSpki(((X509Certificate2)certificate!).PublicKey.ExportSubjectPublicKeyInfo()).SequenceEqual(pin),
             });
-            return new TlsConnection(tls, pin);
+            return new TlsConnection(tls, pin, socket);
         }
         catch
         {
