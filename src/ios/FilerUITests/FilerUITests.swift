@@ -51,9 +51,17 @@ final class FilerUITests: XCTestCase {
     func test2ShareSheet() throws {
         let photos = XCUIApplication(bundleIdentifier: "com.apple.mobileslideshow")
         photos.launch()
-        for label in ["Continue", "Not Now"] where photos.buttons[label].waitForExistence(timeout: 5) { photos.buttons[label].tap() }
         let photo = photos.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
-        tap(photo)
+        XCTAssertTrue(photo.waitForExistence(timeout: 30))
+        // A fresh simulator greets with one or two sheets, some time after the photos are there.
+        for _ in 0..<15 {
+            for label in ["Continue", "Not Now"] where photos.buttons[label].exists && photos.buttons[label].isHittable {
+                photos.buttons[label].tap()
+            }
+            sleep(2)
+            if photo.isHittable, !photos.buttons["Continue"].exists { break }
+        }
+        photo.tap()
         tap(photos.buttons["Share"].firstMatch)
         let filer = photos.cells["Filer"].firstMatch
         XCTAssertTrue(photos.cells.firstMatch.waitForExistence(timeout: 20))

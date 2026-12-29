@@ -18,7 +18,7 @@ struct HomeView: View {
                 .padding()
             }
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .principal) {
                     HStack(spacing: 8) {
                         Image("Logo").resizable().frame(width: 28, height: 28).accessibilityHidden(true)
                         Text("Filer").font(.headline)
