@@ -10,9 +10,12 @@ Run on 28 December 2026 on one PC: Windows 11 build 26300, .NET SDK 10.0.401. Th
 | TLS 1.2 client | Refused, as intended |
 | mDNS advertisement through the Windows responder | Pass, the query was answered |
 | Pairing, then 300 MB in and 40 MB out at the same time | Pass, SHA-256 equal on both sides |
+| Windows app: pairing by typed code, then receiving 2 GB, 8 GB and 5,000 files | Pass, SHA-256 equal; see [ADR-0010](../adr/0010-resource-budget.md) |
+| iOS package tests and spike app build, macOS CI | Pass |
+| Desktop tests, Linux CI | Pass |
 | **iPhone: any check at all** | **Not run** |
 | **Windows Firewall with a second device** | **Not run**; same-machine traffic does not exercise it |
-| **Linux: any check at all** | **Not run** |
+| **Linux on a real network** | **Not run** |
 | **Wired: any check at all** | **Not run** |
 
 No throughput figure is given, because loopback says nothing about Wi-Fi.
@@ -21,7 +24,7 @@ No throughput figure is given, because loopback says nothing about Wi-Fi.
 
 You need an iPhone on the same Wi-Fi as the PC, and a Mac with Xcode to install the spike app.
 
-1. On the PC, start the host and leave it running. Allow it on private networks if Windows Firewall asks; do not turn the firewall off.
+1. On the PC, start the host and leave it running. (The Windows app works too: choose **Connect iPhone**.) Allow it on private networks if Windows Firewall asks; do not turn the firewall off.
 
    ```powershell
    dotnet run --project tools/Filer.SpikeHost -- --dir "$HOME\Downloads\filer-spike"

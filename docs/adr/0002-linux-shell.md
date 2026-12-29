@@ -1,6 +1,6 @@
 # ADR-0002: Linux UI toolkit
 
-**Status:** Proposed
+**Status:** Accepted by the product owner, 28 December 2026
 
 **Decision:** GTK4 with libadwaita, written in C# through the Gir.Core bindings, so that Linux uses the same .NET protocol, transfer and storage code as Windows.
 

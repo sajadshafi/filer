@@ -2,6 +2,7 @@
 """A standard-library FWP client that shares no code with either product. It stands in for a phone.
 
   peer.py <pairing-uri-file> --send FILE --receive-dir DIR   pair, send FILE, accept one transfer, verify both
+  peer.py --typed HOST PORT CODE --send FILE                 the same with the typed code, no known key
   peer.py --mdns [seconds]                                   look for _filer._tcp on the LAN
 """
 import argparse
@@ -25,13 +26,13 @@ spec = importlib.util.spec_from_file_location("fixtures", HERE.parent.parent / "
 fx = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fx)
 CHUNK = 262144
+WINDOW, MAX_UNVERIFIED = 16, 32
 SPKI_PREFIX = bytes.fromhex("3059301306072A8648CE3D020106082A8648CE3D030107034200")
 
 
 class Peer:
-    def __init__(self, uri):
-        q = urllib.parse.parse_qs(urllib.parse.urlsplit(uri).query)
-        pin = q["f"][0]
+    def __init__(self, q):
+        pin = q.get("f", [None])[0]
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         context.minimum_version = ssl.TLSVersion.TLSv1_3
         context.set_alpn_protocols(["fwp/1"])
@@ -41,9 +42,11 @@ class Peer:
         certificate = self.tls.getpeercert(binary_form=True)
         start = certificate.index(SPKI_PREFIX)
         fingerprint = hashlib.sha256(certificate[start:start + 91]).digest()
-        if fingerprint.hex() != pin:
+        # Without a pin, pair() authenticates the key: the server proof covers this fingerprint.
+        if pin and fingerprint.hex() != pin:
             raise SystemExit("server key does not match the pairing code")
-        print(f"TLS {self.tls.version()} {self.tls.cipher()[0]} alpn={self.tls.selected_alpn_protocol()} pin ok")
+        print(f"TLS {self.tls.version()} {self.tls.cipher()[0]} alpn={self.tls.selected_alpn_protocol()} {'pin ok' if pin else 'not yet trusted'}")
+        self.tls.settimeout(90)
         self.pair(q, fingerprint)
 
     def pair(self, q, fingerprint):
@@ -54,7 +57,7 @@ class Peer:
         x, y = fx.mul(d, fx.G)
         public = b"\x04" + x.to_bytes(32, "big") + y.to_bytes(32, "big")
         tail = fingerprint + nonce + b64decode(ack["nonce"]) + hashlib.sha256(SPKI_PREFIX + public).digest()
-        session = uuid.UUID(q["s"][0])
+        session = uuid.UUID(q["s"][0] if "s" in q else ack["pairingSessionId"])
 
         def proof(label):
             return hmac.digest(q["t"][0].encode(), label + b"\0" + session.bytes + tail, "sha256")
@@ -95,13 +98,37 @@ class Peer:
         return message
 
 
-def exchange(peer, path, folder):
-    """Sends one file while receiving whatever the desktop offers on the same connection."""
+def outgoing_files(peer, transfer, path, count, digests, acknowledged):
+    """Sends the files, yielding whenever the window is full so the caller can read replies.
+
+    A peer that never reads would make the desktop queue replies without end, so the desktop drops it."""
+    size, chunks = path.stat().st_size, 0
+    for number in range(1, count + 1):
+        while len(digests) >= MAX_UNVERIFIED:
+            yield
+        peer.send("file_begin", transferId=transfer, fileId=number)
+        whole = hashlib.sha256()
+        with path.open("rb") as f:
+            for index, data in enumerate(iter(lambda: f.read(CHUNK), b"")):
+                while chunks - sum(acknowledged.values()) >= WINDOW:
+                    yield
+                whole.update(data)
+                head = uuid.UUID(transfer).bytes + struct.pack(">IIQ", number, index, index * CHUNK)
+                peer.tls.sendall(fx.header(fx.DATA, 32 + len(data)) + head + data)
+                chunks += 1
+        digests[number] = whole.digest()
+        peer.send("file_end", transferId=transfer, fileId=number, size=size, sha256=fx.b64(whole.digest()))
+
+
+def exchange(peer, path, folder, count=1):
+    """Sends files while receiving whatever the desktop offers on the same connection."""
     size, outgoing = path.stat().st_size, str(uuid.uuid4())
-    entry = dict(id=1, path=path.name, kind="file", size=size)
-    peer.send("transfer_offer", transferId=outgoing, manifest=dict(chunkSize=CHUNK, entries=[entry]))
-    sent = received = False
+    entries = [dict(id=i + 1, path=path.name if count == 1 else f"many/{i:05}-{path.name}", kind="file", size=size)
+               for i in range(count)]
+    peer.send("transfer_offer", transferId=outgoing, manifest=dict(chunkSize=CHUNK, entries=entries))
+    sent, received = False, folder is None
     incoming, files, current, digest = None, {}, None, None
+    sending, digests, acknowledged, verified = None, {}, {}, 0
     while not (sent and received):
         m = peer.read()
         if isinstance(m, tuple):
@@ -110,16 +137,12 @@ def exchange(peer, path, folder):
             digest.update(m[1])
             peer.send("file_chunk_ack", transferId=incoming, fileId=struct.unpack(">I", m[0][16:20])[0], chunkIndex=chunk)
         elif m["type"] == "transfer_accept":
-            peer.send("file_begin", transferId=outgoing, fileId=1)
-            whole = hashlib.sha256()
-            with path.open("rb") as f:
-                for index, data in enumerate(iter(lambda: f.read(CHUNK), b"")):
-                    whole.update(data)
-                    head = uuid.UUID(outgoing).bytes + struct.pack(">IIQ", 1, index, index * CHUNK)
-                    peer.tls.sendall(fx.header(fx.DATA, 32 + len(data)) + head + data)
-            peer.send("file_end", transferId=outgoing, fileId=1, size=size, sha256=fx.b64(whole.digest()))
+            sending = outgoing_files(peer, outgoing, path, count, digests, acknowledged)
+        elif m["type"] == "file_chunk_ack":
+            acknowledged[m["fileId"]] = m["chunkIndex"] + 1  # Acknowledgements are cumulative within a file.
         elif m["type"] == "file_verified":
-            assert b64decode(m["sha256"]) == whole.digest()
+            assert b64decode(m["sha256"]) == digests.pop(m["fileId"]), "digest mismatch"
+            verified += 1
         elif m["type"] == "transfer_offer":
             incoming = m["transferId"]
             files = {e["id"]: e for e in m["manifest"]["entries"] if e["kind"] == "file"}
@@ -136,10 +159,13 @@ def exchange(peer, path, folder):
                 received = True
                 print("received and verified the desktop's files")
         elif m["type"] == "transfer_complete":
+            assert verified == count, f"only {verified} of {count} files were verified"
             sent = True
-            print(f"desktop verified {size} bytes")
-        elif m["type"] != "file_chunk_ack":
+            print(f"desktop verified {count} x {size} bytes")
+        else:
             raise SystemExit(f"unexpected {m}")
+        if sending:
+            next(sending, None)
 
 
 def mdns(seconds):
@@ -164,10 +190,16 @@ def mdns(seconds):
 if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("uri", nargs="?", type=pathlib.Path)
+    a.add_argument("--typed", nargs=3)
     a.add_argument("--send", type=pathlib.Path)
+    a.add_argument("--count", type=int, default=1, help="send the file this many times under different names")
     a.add_argument("--receive-dir", type=pathlib.Path)
     a.add_argument("--mdns", nargs="?", type=int, const=5)
     o = a.parse_args()
     if o.mdns:
         mdns(o.mdns)
-    exchange(Peer(o.uri.read_text()), o.send, o.receive_dir)
+    if o.typed:
+        query = dict(h=[o.typed[0]], p=[o.typed[1]], t=[o.typed[2].replace("-", "")])
+    else:
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(o.uri.read_text()).query)
+    exchange(Peer(query), o.send, o.receive_dir, o.count)

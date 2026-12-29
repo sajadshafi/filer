@@ -1,6 +1,6 @@
 # ADR-0003: Platform baselines
 
-**Status:** Proposed
+**Status:** Windows 11 only accepted by the product owner, 28 December 2026. The Linux and iOS rows are still proposals.
 
 | Platform | Baseline | Reason |
 |---|---|---|

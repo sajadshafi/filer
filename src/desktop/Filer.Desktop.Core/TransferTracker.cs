@@ -31,6 +31,7 @@ public sealed class TransferTracker
     private TransferState _state = TransferState.Queued;
     private string? _error;
     private long _bytes;
+    private long _totalBytes;
     private int _openFiles;
 
     internal TransferTracker(
@@ -44,6 +45,7 @@ public sealed class TransferTracker
         _files = manifest.Entries.Where(e => e.IsFile)
             .ToDictionary(e => e.Id, e => new FileProgress(e, FileState.Pending, 0, null));
         _openFiles = _files.Count;
+        _totalBytes = manifest.TotalBytes;
     }
 
     public Guid Id { get; }
@@ -68,6 +70,13 @@ public sealed class TransferTracker
             lock (_lock)
                 return _openFiles == 0;
         }
+    }
+
+    /// <summary>The totals without the per-file list, cheap enough for a UI to poll during a transfer.</summary>
+    public TransferSnapshot Summary()
+    {
+        lock (_lock)
+            return SnapshotLocked(includeFiles: false);
     }
 
     public TransferSnapshot Snapshot()
@@ -146,6 +155,8 @@ public sealed class TransferTracker
             _files[fileId] = file with { State = state, ErrorCode = error };
             if (TransferStateMachine.IsTerminal(state))
                 _openFiles--;
+            if (state == FileState.Skipped)
+                _totalBytes -= file.Entry.Size;
         }
 
         Changed?.Invoke();
@@ -172,7 +183,7 @@ public sealed class TransferTracker
             _samples.Dequeue();
     }
 
-    private TransferSnapshot SnapshotLocked()
+    private TransferSnapshot SnapshotLocked(bool includeFiles = true)
     {
         TrimSamples();
         var speed = 0.0;
@@ -183,8 +194,7 @@ public sealed class TransferTracker
                 speed = (_bytes - first.Bytes) / seconds;
         }
 
-        var skipped = _files.Values.Where(f => f.State == FileState.Skipped).Sum(f => f.Entry.Size);
         return new TransferSnapshot(
-            _state, _error, Manifest.TotalBytes - skipped, _bytes, speed, [.. _files.Values.OrderBy(f => f.Entry.Id)]);
+            _state, _error, _totalBytes, _bytes, speed, includeFiles ? [.. _files.Values.OrderBy(f => f.Entry.Id)] : []);
     }
 }

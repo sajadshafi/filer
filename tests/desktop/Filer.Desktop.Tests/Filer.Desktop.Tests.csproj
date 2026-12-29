@@ -12,6 +12,7 @@
     <ProjectReference Include="../../../src/desktop/Filer.Desktop.Protocol/Filer.Desktop.Protocol.csproj" />
     <ProjectReference Include="../../../src/desktop/Filer.Desktop.Core/Filer.Desktop.Core.csproj" />
     <ProjectReference Include="../../../src/desktop/Filer.Desktop.Storage/Filer.Desktop.Storage.csproj" />
+    <ProjectReference Include="../../../src/desktop/Filer.Desktop.App/Filer.Desktop.App.csproj" />
     <ProjectReference Include="../../../src/desktop/Filer.Desktop.Transport/Filer.Desktop.Transport.csproj" />
     <None Include="../../protocol-fixtures/*.json" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

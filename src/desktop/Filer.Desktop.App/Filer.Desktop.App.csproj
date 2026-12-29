@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Filer.Desktop.Storage/Filer.Desktop.Storage.csproj" />
+    <ProjectReference Include="../Filer.Desktop.Transport/Filer.Desktop.Transport.csproj" />
+  </ItemGroup>
+</Project>

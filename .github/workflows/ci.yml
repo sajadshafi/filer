@@ -23,6 +23,11 @@ jobs:
       - run: dotnet build Filer.slnx -c Release
       - run: dotnet format Filer.slnx --verify-no-changes --no-restore
       - run: dotnet test tests/desktop/Filer.Desktop.Tests -c Release --no-build --blame-hang-timeout 2m
+      # Kept out of Filer.slnx because WinUI only builds on Windows.
+      - if: runner.os == 'Windows'
+        run: |
+          dotnet build src/desktop/Filer.Windows -c Release
+          dotnet format src/desktop/Filer.Windows --verify-no-changes --no-restore
 
   fixtures:
     runs-on: ubuntu-latest

@@ -39,6 +39,7 @@ src/
     Filer.Desktop.Protocol/
     Filer.Desktop.Transport/
     Filer.Desktop.Storage/
+    Filer.Desktop.App/      # UI logic shared by both desktop apps, no UI types
     Filer.Windows/
     Filer.Linux/
   ios/

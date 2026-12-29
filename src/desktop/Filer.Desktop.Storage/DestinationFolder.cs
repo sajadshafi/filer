@@ -12,6 +12,12 @@ public sealed class DestinationFolder : IReceiveDestination
 {
     internal const string StagingName = ".filer-staging";
     private const string LockName = "lock";
+
+    /// <summary>
+    /// Write to the disk this often. Otherwise the OS caches gigabytes and then writes them in one burst,
+    /// which stalls other programs and makes the final flush of a large file take very long.
+    /// </summary>
+    private const long FlushInterval = 64 * 1024 * 1024;
     private const long SafetyMargin = 16 * 1024 * 1024;
 
     private readonly string _root;
@@ -202,6 +208,7 @@ public sealed class DestinationFolder : IReceiveDestination
         private readonly Stream _stream;
         private readonly IncrementalHash _hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         private long _written;
+        private long _unflushed;
 
         public Sink(DestinationFolder folder, string stagingPath, ManifestEntry entry, ConflictResolution? resolution)
         {
@@ -227,13 +234,22 @@ public sealed class DestinationFolder : IReceiveDestination
             await GuardAsync(() => _stream.WriteAsync(data, cancellationToken).AsTask()).ConfigureAwait(false);
             _hash.AppendData(data.Span);
             _written += data.Length;
+            _unflushed += data.Length;
+            if (_unflushed >= FlushInterval)
+            {
+                _unflushed = 0;
+                await FlushToDiskAsync().ConfigureAwait(false);
+            }
         }
+
+        private Task FlushToDiskAsync() =>
+            GuardAsync(() => Task.Run(() => _file.Flush(flushToDisk: true), CancellationToken.None));
 
         public async ValueTask CommitAsync(byte[] expectedSha256, CancellationToken cancellationToken)
         {
             if (_written != _entry.Size || !_hash.GetHashAndReset().AsSpan().SequenceEqual(expectedSha256))
                 throw new FilerException(ErrorCodes.IntegrityMismatch, "The received file does not match the original.");
-            await GuardAsync(() => Task.Run(() => _file.Flush(flushToDisk: true), CancellationToken.None)).ConfigureAwait(false);
+            await FlushToDiskAsync().ConfigureAwait(false);
             await _stream.DisposeAsync().ConfigureAwait(false);
             if (_entry.ModifiedAt is { } modified)
                 File.SetLastWriteTimeUtc(_stagingPath, DateTimeOffset.FromUnixTimeMilliseconds(modified).UtcDateTime);

@@ -60,11 +60,11 @@ internal sealed class TestHost : IAsyncDisposable, IPairingApprover
     /// <summary>True when nothing but finished files is left in the inbox.</summary>
     public bool InboxHasNoStaging => !Directory.Exists(Path.Combine(Inbox, DestinationFolder.StagingName));
 
-    public async Task<TlsConnection> ConnectAsync(byte[]? pin = null, SslProtocols protocols = SslProtocols.Tls13)
+    public async Task<TlsConnection> ConnectAsync(byte[]? pin = null, SslProtocols protocols = SslProtocols.Tls13, int? port = null)
     {
         pin ??= Identity.Fingerprint;
         var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-        await socket.ConnectAsync(IPAddress.Loopback, Listener.Port);
+        await socket.ConnectAsync(IPAddress.Loopback, port ?? Listener.Port);
         var tls = new SslStream(new NetworkStream(socket, true));
         try
         {
