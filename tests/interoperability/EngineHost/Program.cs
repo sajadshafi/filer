@@ -61,18 +61,18 @@ internal sealed class AgreeableUser(string inbox) : IIncomingTransferHandler, IP
 internal sealed class LoopbackListener : ITransferListener, IAsyncDisposable
 {
     private readonly TcpListener _tcp = new(IPAddress.Loopback, 0);
-    private readonly byte[] _fingerprint;
 
     public LoopbackListener(byte[] fingerprint)
     {
-        _fingerprint = fingerprint;
+        ServerFingerprint = fingerprint;
         _tcp.Start();
     }
 
+    public byte[] ServerFingerprint { get; }
     public int Port => ((IPEndPoint)_tcp.LocalEndpoint).Port;
 
     public async ValueTask<ITransferConnection> AcceptAsync(CancellationToken cancellationToken) =>
-        new LoopbackConnection((await _tcp.AcceptTcpClientAsync(cancellationToken)).GetStream(), _fingerprint);
+        new LoopbackConnection((await _tcp.AcceptTcpClientAsync(cancellationToken)).GetStream(), ServerFingerprint);
 
     public ValueTask DisposeAsync()
     {
