@@ -53,19 +53,20 @@ final class FilerUITests: XCTestCase {
         photos.launch()
         let photo = photos.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 30))
-        // A fresh simulator greets with one or two sheets, some time after the photos are there.
-        for _ in 0..<15 {
-            for label in ["Continue", "Not Now"] where photos.buttons[label].exists && photos.buttons[label].isHittable {
-                photos.buttons[label].tap()
-            }
+        // A fresh simulator greets with a sheet or two, some time after the photos are there.
+        for label in ["Continue", "Not Now", "Continue"] where photos.buttons[label].waitForExistence(timeout: 6) {
+            photos.buttons[label].tap()
             sleep(2)
-            if photo.isHittable, !photos.buttons["Continue"].exists { break }
         }
-        photo.tap()
+        // The grid says it cannot be tapped, so tap its position.
+        photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        sleep(2)
+        shot("4a photo open")
         tap(photos.buttons["Share"].firstMatch)
         let filer = photos.cells["Filer"].firstMatch
         XCTAssertTrue(photos.cells.firstMatch.waitForExistence(timeout: 20))
-        shot("4 share sheet")
+        sleep(3)
+        shot("4b share sheet")
         if !filer.waitForExistence(timeout: 5) { photos.cells["More"].firstMatch.tap() }
         tap(filer)
         let opened = app.wait(for: .runningForeground, timeout: 20)
