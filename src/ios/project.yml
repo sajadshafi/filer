@@ -20,7 +20,8 @@ packages:
 targets:
   Filer:
     type: application
-    scheme: {}
+    scheme:
+      testTargets: [FilerUITests]
     platform: iOS
     sources: [Filer, Shared]
     dependencies:
@@ -57,6 +58,16 @@ targets:
         NSLocalNetworkUsageDescription: Filer connects directly to your computer to send and receive files.
         NSCameraUsageDescription: Filer uses the camera to scan the code on your computer.
         NSPhotoLibraryAddUsageDescription: Filer saves photos and videos you received to your library when you ask it to.
+  FilerUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [FilerUITests]
+    dependencies:
+      - target: Filer
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(FILER_BUNDLE_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
   FilerShare:
     type: app-extension
     platform: iOS

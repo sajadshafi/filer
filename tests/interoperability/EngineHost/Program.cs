@@ -34,15 +34,24 @@ service.Connected += session =>
     Console.WriteLine($"desktop: connected {session.Peer.Device.Name}");
     session.Send(LocalFileSource.Select([outgoing]).Sources);
 };
-var offer = pairing.Open();
-Publish("uri", new PairingPayload(["127.0.0.1"], int.Parse(File.ReadAllText(tlsPort), System.Globalization.CultureInfo.InvariantCulture),
-    offer.SessionId, offer.Secret, fingerprint, offer.ExpiresAt).ToUri());
-await service.RunAsync(CancellationToken.None);
+var port = int.Parse(File.ReadAllText(tlsPort), System.Globalization.CultureInfo.InvariantCulture);
+_ = service.RunAsync(CancellationToken.None);
+while (true)
+{
+    if (pairing.CurrentSessionId is null && service.Sessions.Count == 0)
+    {
+        var offer = pairing.Open();
+        Publish("typed", $"127.0.0.1 {port} {offer.Secret.Display}");
+        Publish("uri", new PairingPayload(["127.0.0.1"], port, offer.SessionId, offer.Secret, fingerprint, offer.ExpiresAt).ToUri());
+    }
+
+    await Task.Delay(200);
+}
 
 void Publish(string name, string text)
 {
     File.WriteAllText(Path.Combine(work, name + ".new"), text);
-    File.Move(Path.Combine(work, name + ".new"), Path.Combine(work, name));
+    File.Move(Path.Combine(work, name + ".new"), Path.Combine(work, name), overwrite: true);
 }
 
 internal sealed class AgreeableUser(string inbox) : IIncomingTransferHandler, IPairingApprover
