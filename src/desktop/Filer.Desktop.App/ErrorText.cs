@@ -20,7 +20,7 @@ public static class ErrorText
         ErrorCodes.PeerDisconnected => "The connection was lost. Keep Filer open on the iPhone, reconnect, then send again.",
         ErrorCodes.Cancelled => "Cancelled.",
         ErrorCodes.Timeout => "The other device didn't answer in time. Check that it's awake, then try again.",
-        ErrorCodes.TransportUnavailable => "No usable network was found. Connect to the same Wi-Fi as the iPhone.",
+        ErrorCodes.TransportUnavailable => "No usable network was found. Join the iPhone's hotspot or plug in the cable.",
         ErrorCodes.PermissionDenied => "A file or folder couldn't be opened. Check that it still exists and isn't in use.",
         _ => "Something went wrong. Try again.",
     };

@@ -126,7 +126,7 @@ internal sealed class TestHost : IAsyncDisposable, IPairingApprover
         var connection = await ConnectAndPairAsync();
         var folder = Directory.CreateDirectory(Path.Combine(Folder, "phone")).FullName;
         var peer = new AuthenticatedPeer(new PeerDevice("Desktop", Identity.Fingerprint), 1 << 20);
-        return new TestClient(new TransferSession(connection, peer, handler ?? new Accept(new DestinationFolder(folder)), options), folder, await Connected.Task);
+        return new TestClient(connection, new TransferSession(connection, peer, handler ?? new Accept(new DestinationFolder(folder)), options), folder, await Connected.Task);
     }
 
     public async ValueTask DisposeAsync()
@@ -144,12 +144,13 @@ internal sealed class TestClient : IAsyncDisposable
 {
     private readonly CancellationTokenSource _stop = new();
 
-    public TestClient(TransferSession session, string folder, TransferSession desktop)
+    public TestClient(TlsConnection connection, TransferSession session, string folder, TransferSession desktop)
     {
-        (Session, Folder, Desktop) = (session, folder, desktop);
+        (Connection, Session, Folder, Desktop) = (connection, session, folder, desktop);
         Running = session.RunAsync(_stop.Token);
     }
 
+    public TlsConnection Connection { get; }
     public TransferSession Session { get; }
     public TransferSession Desktop { get; }
     public string Folder { get; }

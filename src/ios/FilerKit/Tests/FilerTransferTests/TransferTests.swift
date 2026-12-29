@@ -137,7 +137,8 @@ final class TransferTests: XCTestCase {
         let header = DataHeader(transferId: id, fileId: 1, chunkIndex: 0, offset: 0)
         try await b.send(Frame(type: .data, payload: header.encoded() + data))
         try await b.send(ControlMessage.fileEnd(FileEnd(transferId: id, fileId: 1, size: entry.size, sha256: digest)).frame())
-        repeat { message = try ControlMessage(decoding: try await b.receive()) } while { if case .fileChunkAck = message { true } else { false } }()
+        message = try ControlMessage(decoding: try await b.receive())
+        while case .fileChunkAck = message { message = try ControlMessage(decoding: try await b.receive()) }
         return (phone, b, message)
     }
 

@@ -50,7 +50,7 @@ var state = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Loc
 using var identity = ServerIdentity.LoadOrCreate(state);
 var devices = new FileTrustedDeviceStore(state);
 var pairing = new PairingManager(TimeProvider.System);
-IReadOnlyList<IPAddress> bind = addresses.Count > 0 ? addresses : TlsListener.FindLanAddresses();
+IReadOnlyList<IPAddress> bind = addresses.Count > 0 ? addresses : [.. LocalNetwork.Find().Select(a => a.Address)];
 await using var listener = new TlsListener(identity, bind, port);
 var ui = new ConsoleUi(folder, yes);
 var service = new ReceiveService(

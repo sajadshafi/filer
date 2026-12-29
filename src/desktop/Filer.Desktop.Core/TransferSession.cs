@@ -56,6 +56,7 @@ public sealed class TransferSession
     }
 
     public AuthenticatedPeer Peer { get; }
+    public System.Net.IPAddress? LocalAddress => _connection.LocalAddress;
 
     /// <summary>Runs until either side disconnects. Returns the reason, or null for a normal close.</summary>
     public async Task<string?> RunAsync(CancellationToken cancellationToken)
@@ -63,19 +64,24 @@ public sealed class TransferSession
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Task[] loops = [ReadLoopAsync(stop.Token), WriteLoopAsync(stop.Token), PingLoopAsync(stop.Token)];
         var first = await Task.WhenAny(loops).ConfigureAwait(false);
-        string? reason = null;
+        string? reason = null, farewell = null;
         if (cancellationToken.IsCancellationRequested)
         {
             (_endState, _endCode) = (TransferState.Cancelled, ErrorCodes.Cancelled);
+            farewell = ErrorCodes.Cancelled; // Tells the phone that this was on purpose, so it does not reconnect.
         }
         else if (first.Exception?.InnerException is { } error)
         {
             reason = _endCode = CodeOf(error);
+            farewell = error is PeerErrorException ? null : reason;
+            if (reason == ErrorCodes.Cancelled)
+                _endState = TransferState.Cancelled; // The peer disconnected on purpose.
         }
 
+        // Before writes are cut off: a chunk interrupted half-way would garble everything after it.
+        if (farewell is not (null or ErrorCodes.PeerDisconnected))
+            await _connection.TrySendErrorAsync(farewell).ConfigureAwait(false);
         await _ended.CancelAsync().ConfigureAwait(false);
-        if (reason is not (null or ErrorCodes.PeerDisconnected))
-            await _connection.TrySendErrorAsync(reason).ConfigureAwait(false);
         await stop.CancelAsync().ConfigureAwait(false);
         await _connection.DisposeAsync().ConfigureAwait(false);
         await Task.WhenAll(loops).ContinueWith(

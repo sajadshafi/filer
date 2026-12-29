@@ -8,6 +8,9 @@ public interface ITransferConnection : IAsyncDisposable
     /// <summary>Fingerprint of the desktop's TLS key as seen on this connection; pairing binds to it.</summary>
     byte[] ServerFingerprint { get; }
 
+    /// <summary>This computer's address on the connection, which tells the UI what kind of link it is.</summary>
+    System.Net.IPAddress? LocalAddress => null;
+
     /// <summary>Returns null when the peer closed the connection cleanly. One reader at a time.</summary>
     ValueTask<Frame?> ReadAsync(CancellationToken cancellationToken);
 

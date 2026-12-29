@@ -195,8 +195,10 @@ public class TransferTests
         Assert.True(host.InboxHasNoStaging);
     }
 
-    [Fact]
-    public async Task Losing_the_peer_fails_the_transfer_and_cleans_up()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Losing_the_peer_ends_the_transfer_and_cleans_up(bool onPurpose)
     {
         var handler = new RecordingAccept();
         await using var host = new TestHost(handler);
@@ -207,14 +209,18 @@ public class TransferTests
         var sending = client.Session.Send([new SyntheticSource("big.bin", 50_000_000, gate: new TaskCompletionSource().Task, gateAt: 5_000_000)]);
         await Wait.UntilAsync(() => sending.Snapshot().BytesCompleted > 1_000_000);
 
-        await client.DisconnectAsync();
+        if (onPurpose)
+            await client.DisconnectAsync();
+        else
+            await client.Connection.DisposeAsync(); // As when the Wi-Fi drops: no goodbye.
 
         var result = await handler.Offers.Single().DoneAsync();
-        Assert.Equal((TransferState.Failed, ErrorCodes.PeerDisconnected), (result.State, result.ErrorCode));
-        Assert.Equal(TransferState.Cancelled, (await sending.DoneAsync()).State);
+        Assert.Equal(onPurpose ? (TransferState.Cancelled, ErrorCodes.Cancelled) : (TransferState.Failed, ErrorCodes.PeerDisconnected),
+            (result.State, result.ErrorCode));
+        Assert.Equal(onPurpose ? TransferState.Cancelled : TransferState.Failed, (await sending.DoneAsync()).State);
         Assert.Equal("precious", File.ReadAllText(Path.Combine(host.Inbox, "big.bin")));
         Assert.True(host.InboxHasNoStaging);
-        Assert.Equal(TransferState.Failed, (await client.Desktop.Send([new SyntheticSource("late", 1)]).DoneAsync()).State);
+        Assert.Equal(result.State, (await client.Desktop.Send([new SyntheticSource("late", 1)]).DoneAsync()).State);
     }
 
     [Theory]

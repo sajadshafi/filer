@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.NetworkInformation;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
@@ -22,28 +21,36 @@ public sealed class TlsListener : ITransferListener
     private readonly SemaphoreSlim _handshakes = new(MaxPendingHandshakes);
     private readonly Channel<ITransferConnection> _ready = Channel.CreateBounded<ITransferConnection>(MaxPendingHandshakes);
 
-    /// <summary>Binds the given addresses only, all on the same port.</summary>
+    /// <summary>
+    /// Binds the given addresses only, all on the same port. An address that is not ready yet, such as one
+    /// on a network that is just coming up, is left out as long as another works.
+    /// </summary>
     public TlsListener(ServerIdentity identity, IReadOnlyList<IPAddress> addresses, int port = 0)
     {
         if (addresses.Count == 0)
             throw new FilerException(ErrorCodes.TransportUnavailable, "No network connection was found.");
         _identity = identity;
         Port = port;
-        try
+        SocketException? problem = null;
+        foreach (var address in addresses)
         {
-            foreach (var address in addresses)
+            var listener = new TcpListener(address, Port) { ExclusiveAddressUse = true };
+            try
             {
-                var listener = new TcpListener(address, Port) { ExclusiveAddressUse = true };
-                _listeners.Add(listener);
                 listener.Start(MaxPendingHandshakes);
+                _listeners.Add(listener);
                 Port = ((IPEndPoint)listener.LocalEndpoint).Port;
             }
+            catch (SocketException ex)
+            {
+                problem = ex;
+                listener.Dispose();
+            }
         }
-        catch (SocketException ex)
-        {
-            _listeners.ForEach(l => l.Dispose());
-            throw new FilerException(ErrorCodes.TransportUnavailable, "The port could not be opened.", ex);
-        }
+
+        if (_listeners.Count == 0)
+            throw new FilerException(ErrorCodes.TransportUnavailable, "The port could not be opened.", problem);
+        Addresses = [.. _listeners.Select(l => ((IPEndPoint)l.LocalEndpoint).Address)];
 
         foreach (var listener in _listeners)
             _ = AcceptLoopAsync(listener);
@@ -51,34 +58,10 @@ public sealed class TlsListener : ITransferListener
 
     public byte[] ServerFingerprint => _identity.Fingerprint;
     public int Port { get; }
+    public IReadOnlyList<IPAddress> Addresses { get; }
 
     public ValueTask<ITransferConnection> AcceptAsync(CancellationToken cancellationToken) =>
         _ready.Reader.ReadAsync(cancellationToken);
-
-    /// <summary>
-    /// Private and link-local IPv4 addresses of active adapters, those with a gateway first. Public
-    /// addresses are left out on purpose: Filer is a LAN tool.
-    /// </summary>
-    public static IReadOnlyList<IPAddress> FindLanAddresses() =>
-    [
-        .. NetworkInterface.GetAllNetworkInterfaces()
-            .Where(n => n.OperationalStatus == OperationalStatus.Up &&
-                        n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel))
-            .Select(n => n.GetIPProperties())
-            .OrderByDescending(p => p.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork))
-            .SelectMany(p => p.UnicastAddresses)
-            .Select(a => a.Address)
-            .Where(IsPrivate),
-    ];
-
-    internal static bool IsPrivate(IPAddress address)
-    {
-        if (address.AddressFamily != AddressFamily.InterNetwork)
-            return false;
-        var b = address.GetAddressBytes();
-        return b[0] == 10 || (b[0] == 172 && b[1] is >= 16 and <= 31) || (b[0] == 192 && b[1] == 168) ||
-               (b[0] == 169 && b[1] == 254);
-    }
 
     private async Task AcceptLoopAsync(TcpListener listener)
     {
@@ -125,7 +108,7 @@ public sealed class TlsListener : ITransferListener
             }, timeout.Token).ConfigureAwait(false);
             if (tls.NegotiatedApplicationProtocol != Alpn)
                 throw new AuthenticationException("The peer does not speak FWP.");
-            await _ready.Writer.WriteAsync(new TlsConnection(tls, _identity.Fingerprint), timeout.Token).ConfigureAwait(false);
+            await _ready.Writer.WriteAsync(new TlsConnection(tls, _identity.Fingerprint, (socket.LocalEndPoint as IPEndPoint)?.Address), timeout.Token).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is AuthenticationException or IOException or OperationCanceledException or SocketException or ObjectDisposedException)
         {
@@ -151,11 +134,12 @@ public sealed class TlsListener : ITransferListener
 }
 
 /// <summary>Frames over an authenticated TLS stream.</summary>
-public sealed class TlsConnection(SslStream stream, byte[] serverFingerprint) : ITransferConnection
+public sealed class TlsConnection(SslStream stream, byte[] serverFingerprint, IPAddress? localAddress = null) : ITransferConnection
 {
     private readonly SemaphoreSlim _writeLock = new(1);
 
     public byte[] ServerFingerprint { get; } = serverFingerprint;
+    public IPAddress? LocalAddress { get; } = localAddress;
 
     public ValueTask<Frame?> ReadAsync(CancellationToken cancellationToken) => FrameCodec.ReadAsync(stream, cancellationToken);
 
