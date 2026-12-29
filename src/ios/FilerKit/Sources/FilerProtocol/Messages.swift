@@ -46,22 +46,43 @@ public struct PairAccepted: Codable, Equatable, Sendable {
 public struct TransferOffer: Codable, Equatable, Sendable {
     public let transferId: UUID
     public let manifest: Manifest
+
+    public init(transferId: UUID, manifest: Manifest) {
+        self.transferId = transferId
+        self.manifest = manifest
+    }
 }
 
 public struct TransferAccept: Codable, Equatable, Sendable {
     public let transferId: UUID
     public let skippedFileIds: [UInt32]
+
+    public init(transferId: UUID, skippedFileIds: [UInt32]) {
+        self.transferId = transferId
+        self.skippedFileIds = skippedFileIds
+    }
 }
 
 public struct FileBegin: Codable, Equatable, Sendable {
     public let transferId: UUID
     public let fileId: UInt32
+
+    public init(transferId: UUID, fileId: UInt32) {
+        self.transferId = transferId
+        self.fileId = fileId
+    }
 }
 
 public struct FileChunkAck: Codable, Equatable, Sendable {
     public let transferId: UUID
     public let fileId: UInt32
     public let chunkIndex: UInt32
+
+    public init(transferId: UUID, fileId: UInt32, chunkIndex: UInt32) {
+        self.transferId = transferId
+        self.fileId = fileId
+        self.chunkIndex = chunkIndex
+    }
 }
 
 public struct FileEnd: Codable, Equatable, Sendable {
@@ -69,22 +90,45 @@ public struct FileEnd: Codable, Equatable, Sendable {
     public let fileId: UInt32
     public let size: Int64
     public let sha256: Data
+
+    public init(transferId: UUID, fileId: UInt32, size: Int64, sha256: Data) {
+        self.transferId = transferId
+        self.fileId = fileId
+        self.size = size
+        self.sha256 = sha256
+    }
 }
 
 public struct FileVerified: Codable, Equatable, Sendable {
     public let transferId: UUID
     public let fileId: UInt32
     public let sha256: Data
+
+    public init(transferId: UUID, fileId: UInt32, sha256: Data) {
+        self.transferId = transferId
+        self.fileId = fileId
+        self.sha256 = sha256
+    }
 }
 
 public struct TransferReference: Codable, Equatable, Sendable {
     public let transferId: UUID
+
+    public init(transferId: UUID) {
+        self.transferId = transferId
+    }
 }
 
 public struct Cancel: Codable, Equatable, Sendable {
     public let transferId: UUID
     public let fileId: UInt32?
     public let reason: ErrorCode
+
+    public init(transferId: UUID, fileId: UInt32? = nil, reason: ErrorCode) {
+        self.transferId = transferId
+        self.fileId = fileId
+        self.reason = reason
+    }
 }
 
 public struct ErrorMessage: Codable, Equatable, Sendable {
@@ -92,6 +136,13 @@ public struct ErrorMessage: Codable, Equatable, Sendable {
     public let message: String?
     public let transferId: UUID?
     public let fileId: UInt32?
+
+    public init(code: ErrorCode, message: String? = nil, transferId: UUID? = nil, fileId: UInt32? = nil) {
+        self.code = code
+        self.message = message
+        self.transferId = transferId
+        self.fileId = fileId
+    }
 }
 
 public enum ControlMessage: Equatable, Sendable {

@@ -27,6 +27,29 @@ public enum WirePath {
         path.precomposedStringWithCanonicalMapping.uppercased()
     }
 
+    /// Turns any local file name into a valid component.
+    public static func sanitize(_ name: String) -> String {
+        var scalars = Array(name.precomposedStringWithCanonicalMapping.unicodeScalars.map {
+            isForbidden($0) || $0 == "/" ? Unicode.Scalar("_") : $0
+        })
+        func text() -> String {
+            var view = String.UnicodeScalarView()
+            view.append(contentsOf: scalars)
+            return String(view)
+        }
+        // Shorten the stem, so a long name keeps its extension.
+        let dot = scalars.lastIndex(of: ".").flatMap { $0 > 0 && scalars.count - $0 <= 16 ? $0 : nil }
+        let suffix = dot.map { Array(scalars[$0...]) } ?? []
+        scalars.removeLast(suffix.count)
+        let room = Limits.maxPathComponentBytes - 8 - suffix.reduce(0) { $0 + UTF8.width($1) } // 8 for " (9999)"
+        while scalars.reduce(0, { $0 + UTF8.width($1) }) > room { scalars.removeLast() }
+        scalars += suffix
+        while let last = scalars.last, last == "." || last == " " { scalars.removeLast() }
+        if scalars.isEmpty { scalars = ["_"] }
+        if isReserved(text()) { scalars.insert("_", at: 0) }
+        return text().precomposedStringWithCanonicalMapping
+    }
+
     private static func validate(_ component: String) throws {
         let scalars = component.unicodeScalars
         guard let last = scalars.last, component != ".", component != ".." else {

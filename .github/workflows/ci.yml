@@ -43,6 +43,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: swift test --package-path src/ios/FilerKit
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Transfer between the iPhone engine and the desktop engine
+        run: bash tests/interoperability/swift-desktop.sh
       - run: brew install xcodegen
       - run: cd src/ios && xcodegen
       - run: >

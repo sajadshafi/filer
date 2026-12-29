@@ -1,12 +1,13 @@
 import CryptoKit
 import FilerProtocol
+import FilerTransfer
 import Foundation
 import Network
 import os
 import Security
 
 /// Frames over TLS 1.3 to a desktop, using Network.framework.
-public final class FilerConnection: Sendable {
+public final class FilerConnection: FrameTransport {
     private let connection: NWConnection
 
     /// Fingerprint of the key the desktop presented on this connection.
@@ -64,8 +65,11 @@ public final class FilerConnection: Sendable {
                         }
                     case .cancelled:
                         result = .failure(FilerError(.timeout, "The computer did not answer."))
+                    case .waiting where connection.currentPath?.unsatisfiedReason == .localNetworkDenied:
+                        result = .failure(FilerError(.permissionDenied, "Local network access is turned off for Filer."))
+                        connection.cancel()
                     default:
-                        return // .waiting also covers a denied local-network permission; the deadline ends it.
+                        return // Still trying; the deadline ends it.
                     }
                     pending.withLock { waiting in
                         waiting?.resume(with: result)
@@ -82,6 +86,38 @@ public final class FilerConnection: Sendable {
             throw FilerError(.authenticationFailed, "The computer presented no identity.")
         }
         return FilerConnection(connection: connection, serverFingerprint: fingerprint)
+    }
+
+    /// Tries several addresses of the same computer, the best one first, and keeps the first that answers.
+    public static func connect(toAnyOf hosts: [String], port: UInt16, pin: Data, timeout: Duration = .seconds(8)) async throws -> FilerConnection {
+        guard let port = NWEndpoint.Port(rawValue: port), !hosts.isEmpty else {
+            throw FilerError(.transportUnavailable, "There is no address to connect to.")
+        }
+        return try await withThrowingTaskGroup(of: Result<FilerConnection, FilerError>.self) { group in
+            for (index, host) in hosts.enumerated() {
+                group.addTask {
+                    do {
+                        try await Task.sleep(for: .milliseconds(150 * min(index, 10)))
+                        return .success(try await connect(to: .hostPort(host: .init(host), port: port), pin: pin, timeout: timeout))
+                    } catch {
+                        return .failure(error as? FilerError ?? FilerError(.cancelled, "Another address answered first."))
+                    }
+                }
+            }
+            var winner: FilerConnection?, problem = FilerError(.timeout, "The computer did not answer.")
+            while let result = try await group.next() {
+                switch result {
+                case .success(let connection) where winner == nil:
+                    winner = connection
+                    group.cancelAll()
+                case .success(let spare): spare.close()
+                case .failure(let error):
+                    if error.code == .permissionDenied || error.code == .authenticationFailed { problem = error }
+                }
+            }
+            guard let winner else { throw problem }
+            return winner
+        }
     }
 
     public func send(_ message: ControlMessage) async throws { try await send(message.frame()) }
