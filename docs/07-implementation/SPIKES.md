@@ -11,42 +11,51 @@ Run on 28 December 2026 on one PC: Windows 11 build 26300, .NET SDK 10.0.401. Th
 | mDNS advertisement through the Windows responder | Pass, the query was answered |
 | Pairing, then 300 MB in and 40 MB out at the same time | Pass, SHA-256 equal on both sides |
 | Windows app: pairing by typed code, then receiving 2 GB, 8 GB and 5,000 files | Pass, SHA-256 equal; see [ADR-0010](../adr/0010-resource-budget.md) |
-| iOS package tests and spike app build, macOS CI | Pass |
+| iOS package tests, macOS CI | Pass |
 | Desktop tests, Linux CI | Pass |
-| **iPhone: any check at all** | **Not run** |
-| **Windows Firewall with a second device** | **Not run**; same-machine traffic does not exercise it |
+| iPhone (29 December): scan the QR code, pick and hash a file | Pass |
+| iPhone on the same Wi-Fi: pair with the Windows app | Pass once, after three attempts that timed out. The cause was not found |
+| **iPhone: sending or receiving a file** | **Not run** |
+| **iPhone hotspot, USB cable, share sheet** | **Not run** |
 | **Linux on a real network** | **Not run** |
-| **Wired: any check at all** | **Not run** |
 
 No throughput figure is given, because loopback says nothing about Wi-Fi.
 
-## Run the iPhone spike
+## Install on your iPhone
 
-You need an iPhone on the same Wi-Fi as the PC, and a Mac with Xcode to install the spike app.
+You need a Mac with Xcode. A free Apple ID works; the app then stops opening after 7 days and has to be installed again.
 
-1. On the PC, start the host and leave it running. (The Windows app works too: choose **Connect iPhone**.) Allow it on private networks if Windows Firewall asks; do not turn the firewall off.
+1. On the Mac, once: `brew install xcodegen`.
+2. Create `src/ios/Local.xcconfig` with a bundle ID of your own. Git ignores this file.
 
-   ```powershell
-   dotnet run --project tools/Filer.SpikeHost -- --dir "$HOME\Downloads\filer-spike"
+   ```
+   FILER_BUNDLE_ID = com.yourname.filer
    ```
 
-2. On the Mac, run `brew install xcodegen`, then `xcodegen` in `src/ios`. Open `Filer.xcodeproj`, choose your team under Signing, and run `FilerSpike` on the iPhone.
-3. Work through the table. The app shows a log; copy the outcome here.
+3. In `src/ios`, run `xcodegen`, then open `Filer.xcodeproj`.
+4. For **both** targets, `Filer` and `FilerShare`, choose your team under Signing & Capabilities. Adding `DEVELOPMENT_TEAM = <your team ID>` to `Local.xcconfig` saves doing it again.
+5. Choose the `Filer` scheme and your iPhone, and press Run.
 
-| # | Check | Device, iOS, network | Result |
-|---:|---|---|---|
-| 1 | Scan the QR code: paired, name shown on both sides | | |
-| 2 | Typed code with address and port: paired | | |
-| 3 | Browse finds the PC; typed code against that entry pairs | | |
-| 4 | "Check that a wrong pin is refused" passes | | |
-| 5 | Deny local network permission, then allow it in Settings | | |
-| 6 | Use an expired code, and reuse an old one | | |
-| 7 | Pick a file larger than 1 GB and hash it; compare with the PC | | |
-| 8 | While paired: lock the phone, switch apps, switch Wi-Fi. Note what happens and when | | |
-| 9 | Guest Wi-Fi or client isolation: note the error | | |
+On the PC:
 
-**Go** when checks 1 to 4 and 7 pass. That opens Phase 1.
+```powershell
+dotnet run --project src/desktop/Filer.Windows -c Release
+```
 
-## Run the wired spike
+## Check on real devices
 
-Only USB Personal Hotspot looks viable without Apple hardware licensing. For Windows 11 and for Linux: connect by cable, trust the computer, turn on Personal Hotspot, then turn Wi-Fi off on the PC. Restart the host with `--bind <address of the USB interface>` and repeat checks 1, 2 and 8. Record the cable, driver, address, prompts, admin rights needed, and whether it still works after unplugging. The decision goes in [ADR-0007](../adr/0007-wired-transport.md).
+| # | Check | Result |
+|---:|---|---|
+| 1 | **Hotspot:** turn on Personal Hotspot, join it from the PC. Filer says "On the iPhone's hotspot". Scan and connect | |
+| 2 | Send a photo to the PC, then a video over 1 GB. Open both | |
+| 3 | Press Receive on the iPhone and send a file from the PC. It appears in Files, under Filer | |
+| 4 | **Cable:** install Apple Devices on the PC, turn its Wi-Fi off, plug in the cable with Personal Hotspot on. Filer says "cable". Connect and send the same video | |
+| 5 | Unplug the cable during a transfer: both sides report it, and no partial file is left | |
+| 6 | **Share sheet:** in Photos, share two pictures to Filer. The app opens with them ready. Does it open by itself? | |
+| 7 | The same from Files, while not connected. Then connect and send | |
+| 8 | Close and reopen Filer on the iPhone: it reconnects without a code | |
+| 9 | Lock the phone or switch apps during a transfer. Note what happens and when | |
+| 10 | Refuse Local Network permission: the message is clear. Allow it in Settings | |
+| 11 | Shared Wi-Fi: connect. If it times out, note the router and whether guest mode or client isolation is on | |
+
+Note the iPhone model, iOS version, and the times and sizes for checks 2 and 4. Checks 1 to 3 decide [ADR-0011](../adr/0011-shareit-style-connection.md), check 4 decides [ADR-0007](../adr/0007-wired-transport.md).

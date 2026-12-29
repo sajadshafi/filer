@@ -4,27 +4,25 @@
 
 A lightweight utility: simple, calm, no ads, no account and no onboarding carousel. Core actions should be immediately visible.
 
-## Navigation
+## One screen, two buttons
 
-Desktop: Transfer, Devices, Activity, Settings.
+Both apps have a single screen, as SHAREit did ([ADR-0011](../adr/0011-shareit-style-connection.md)).
 
-iOS: Connect, Transfers, Activity, Settings.
+**Not connected:** three short steps. Turn on Personal Hotspot, join it from the PC or plug in the cable, scan the code. The PC shows the code right away and says which link it sees. Typing the code is one step further away.
 
-## Desktop home
+**Connected:** the name of the other device and two large buttons, **Send** and **Receive**, with the transfers below them. The PC also names the link.
 
-Show app/device identity and connection status; a clear Connect iPhone panel with QR and discovery state; Send to iPhone and Receive from iPhone actions; active transfers with file, direction, progress, speed, status and cancel; minimal activity history.
+- Send on the iPhone offers photos and videos, or files and folders. On the PC it offers files or a folder.
+- Receive means "take the next transfer without asking". Without it, the receiver sees who is sending, how many files and how large, and decides.
+- On the PC the question also shows the folder and, if names are taken, offers Keep both, Replace or Skip.
 
-## iOS home
+**Share sheet:** Filer appears when sharing photos, videos or files on the iPhone. The app opens with the items ready and one Send button.
 
-Show nearby desktop discovery, manual connect and QR scan; connected computer identity; Send Files through the Files picker and Send Photos/Videos through the Photos picker. Incoming requests show sender, count, total size and destination.
+**Settings** on the PC: its name, the folder, remembered iPhones. On the iPhone a menu shows received files, disconnects, or forgets the computer.
 
-## Pairing
+## Transfers
 
-Desktop presents QR and explanation. iPhone scans or chooses discovered device, verifies identity and requests pairing. Both show connected status. Pairing codes are not cryptographic secrets by themselves.
-
-## Transfer
-
-Before receiving, show sender, file count, total size and destination. Conflict choices: Replace, Keep both, Skip, Cancel. During transfer show current file, aggregate progress, bytes, speed and optional ETA. On completion show a verified confirmation and Open Folder / Save to Files where supported. On failure show a safe readable reason and recovery action.
+Show name, direction, progress, speed and Cancel. When finished, say that the files were verified, and offer Open folder on the PC, Save to Photos and Share on the iPhone. A failure says what happened and what to do.
 
 ## States to design
 

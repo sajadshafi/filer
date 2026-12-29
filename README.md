@@ -1,12 +1,14 @@
+![Filer: iPhone to PC, PC to iPhone. Direct, no cloud, no account, no ads.](brand/png/banner-social-1280x640.png)
+
 # Filer
 
-A fast, private, local-first way to move files between iPhone and desktop.
+Move files between your iPhone and PC over the phone's hotspot, a cable, or shared Wi-Fi.
 
 Filer is a native application family: a Windows/Linux desktop client and a native iOS client. It is not a cross-platform UI application. Both clients implement one documented transfer protocol.
 
 ## Project status
 
-Phase 0. The Windows app runs and transfers files with a test peer on the same PC. **It cannot be used with an iPhone yet**: the iOS code is only a connection spike, which builds in CI but has not run on a phone. There is no Linux app, though the shared engine passes its tests on Linux. Wired transfer is not supported. See the [requirement status](docs/07-implementation/P0-CHECKLIST.md) and the [spike results](docs/07-implementation/SPIKES.md).
+Early development. The Windows and iPhone apps are built, and their engines exchange files in automated tests. **Transfers on a real iPhone, its hotspot, the cable and the share sheet still have to be tested.** There is no Linux app yet, though the shared engine passes its tests on Linux. See the [requirement status](docs/07-implementation/P0-CHECKLIST.md) and the [spike results](docs/07-implementation/SPIKES.md).
 
 ## Build and test
 
@@ -22,9 +24,11 @@ Run the Windows app (Windows 11 only; a development build also needs the Windows
 dotnet run --project src/desktop/Filer.Windows -c Release
 ```
 
-Check its memory, CPU and responsiveness with `scripts/measure-windows.ps1`, which needs Python; the limits are in [ADR-0010](docs/adr/0010-resource-budget.md).
+To install the iPhone app, follow [these steps](docs/07-implementation/SPIKES.md#install-on-your-iphone).
 
-`src/desktop` holds the shared .NET libraries and the Windows app, `src/ios` the Swift package and spike app, `tools/Filer.SpikeHost` a console host for device tests, and `tests/protocol-fixtures` the golden files that both languages must pass.
+Check the Windows app's memory, CPU and responsiveness with `scripts/measure-windows.ps1`, which needs Python; the limits are in [ADR-0010](docs/adr/0010-resource-budget.md).
+
+`src/desktop` holds the shared .NET libraries and the Windows app, `src/ios` the Swift package, the iPhone app and its share extension, `tools/Filer.SpikeHost` a console host for device tests, and `tests/protocol-fixtures` the golden files that both languages must pass. `brand` has the logo and banners as SVG and PNG; `scripts/render-brand.py` generates them.
 
 ## Start here
 

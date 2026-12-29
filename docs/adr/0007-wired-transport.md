@@ -1,7 +1,12 @@
 # ADR-0007: Wired transport
 
-**Status:** No-go until there is evidence
+**Status:** Built for Windows over USB Personal Hotspot. Unproven until it passes on a real iPhone.
 
-No wired test has been run. There is no wired code, setting or label anywhere in the product (FR-033). The spike procedure is in [SPIKES.md](../07-implementation/SPIKES.md).
+iOS offers apps no general USB channel. With Personal Hotspot on and a cable plugged in, though, iOS presents itself to the PC as a network adapter, and the ordinary TLS transport can use it. See [ADR-0011](0011-shareit-style-connection.md).
 
-If USB Personal Hotspot proves repeatable on both Windows and Linux, the existing TLS transport should work over it unchanged, because it is an ordinary network interface. It would then be labelled as USB tethering. The transfer engine depends only on `ITransferConnection`, so another transport can be added without touching it.
+- Windows needs Apple's driver, which comes with the **Apple Devices** app or iTunes. Filer does not install it.
+- "USB cable" is shown only when the connection's own address belongs to Apple's USB adapter (FR-033). A cable that only charges is never called a connection.
+- No speed is claimed. It depends on the iPhone: many models have USB 2 ports.
+- Linux has not been looked at yet.
+
+**Before a release may advertise wired transfer:** the cable checks in [SPIKES.md](../07-implementation/SPIKES.md) pass. If they fail, remove the USB label and wording.

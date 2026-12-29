@@ -1,12 +1,16 @@
 # Transport strategy
 
+## How devices connect now
+
+[ADR-0011](../adr/0011-shareit-style-connection.md) decides this: the iPhone's hotspot, a cable with USB Personal Hotspot, or any shared network, all with the same TLS transport. The rest of this document is the background to it.
+
 ## Wireless is the v1 baseline
 
 Wireless LAN is the most practical common path across Windows, Linux and iOS. Implement and release it end-to-end first. Keep transport separate from transfer semantics.
 
 ## Wireless flow
 
-1. Desktop starts a user-initiated receive session and binds a TLS listener to the selected private LAN interface.
+1. Desktop binds, while the app is open, a TLS listener to the selected private LAN interface.
 2. Desktop advertises using DNS-SD/mDNS.
 3. iOS requests local-network permission and browses for Filer peers.
 4. User selects a desktop or scans QR/enters an address.
@@ -35,7 +39,7 @@ Investigate these possible routes separately:
 
 Test real iPhone models/iOS versions with Windows 11 and a declared Linux distribution. Check cable type, host drivers, trust prompts, Personal Hotspot activation, IP reachability, foreground/background behavior, lock, reconnect, throughput, permissions, admin requirement, and App Store constraints. Document reproducible steps and evidence.
 
-**Go/no-go:** include wired mode only if a supported, repeatable route is proven for both Windows and Linux and real devices. Otherwise ship wireless v1 and leave the interface ready for another transport. Do not display a selectable Wired mode before it exists.
+**Go/no-go:** include wired mode only if a supported, repeatable route is proven for both Windows and Linux and real devices. Otherwise ship wireless v1 and leave the interface ready for another transport. There is no selectable Wired mode: Filer uses the cable when it is there and says so.
 
 ## Transport interface
 

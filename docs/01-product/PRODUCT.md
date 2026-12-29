@@ -2,7 +2,7 @@
 
 ## Vision
 
-Filer moves files between an iPhone and a Windows/Linux computer quickly, privately, and predictably. The experience should be as simple as classic local Wi-Fi sharing utilities, with wired transfer investigated as a separate capability.
+Filer moves files between an iPhone and a Windows/Linux computer quickly, privately, and predictably. The experience should be as simple as classic local Wi-Fi sharing utilities, over the iPhone's own hotspot, a cable, or any shared network.
 
 ## Problem
 
@@ -23,7 +23,8 @@ Moving files between iPhone and desktop often involves cloud uploads, complicate
 
 - Native Windows desktop client, native Linux desktop client, and native iOS client.
 - Send files in both directions.
-- Wireless transfer on the same local network.
+- Transfer over the iPhone's hotspot, a USB cable (once proven on real devices), or a shared network.
+- Send from the iPhone's share sheet.
 - Single and multiple files; folder transfer where platform pickers allow it.
 - Pairing by QR code and manual fallback.
 - Per-file and overall progress, speed, cancellation, clear terminal states.
@@ -33,7 +34,7 @@ Moving files between iPhone and desktop often involves cloud uploads, complicate
 
 ## Non-goals for v1
 
-Cloud, relay, remote access, accounts, Android, continuous sync, automatic camera-roll backup, file preview/editing, media conversion, device management, shell extensions, and guaranteed transfers while iOS is suspended or terminated.
+Cloud, relay, remote access, accounts, Android, continuous sync, automatic camera-roll backup, file preview/editing, media conversion, device management, Windows Explorer extensions, and guaranteed transfers while iOS is suspended or terminated.
 
 ## Primary scenario
 
