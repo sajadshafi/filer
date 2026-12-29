@@ -63,12 +63,10 @@ try {
     }
     Start-Sleep 1; $app.Refresh()
     $root = $A::FromHandle($app.MainWindowHandle)
-    Find ConnectButton | Out-Null; Start-Sleep 3
-    $results = @(Measure-Phase 'Idle' { $args[0] -ge 10 })
-    Click ConnectButton
+    $type = Find TypeCode; Start-Sleep 3; Shot 'connect'
+    $results = @(Measure-Phase 'Waiting' { $args[0] -ge 10 })
+    $type.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
     $address = (Find AddressText).Current.Name -split '\s+port\s+'; $code = (Find CodeText).Current.Name
-    Start-Sleep 1; Shot 'pairing'
-    $results += Measure-Phase 'Showing code' { $args[0] -ge 5 }
     $peer = Start-Process python -PassThru -NoNewWindow -RedirectStandardOutput "$work\peer.txt" -RedirectStandardError "$work\peer.err" `
         -ArgumentList 'tests\interoperability\peer.py', '--typed', $address[0], $address[1], $code, '--send', "$work\video.mov", '--count', $Count
     $null = $peer.Handle

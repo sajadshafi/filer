@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Filer.Desktop.App;
 using Filer.Desktop.Core;
 using Filer.Desktop.Protocol;
+using Filer.Desktop.Transport;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -20,13 +21,13 @@ public sealed partial class MainWindow : Window
 {
     private readonly DesktopController _controller;
     private readonly DispatcherQueueTimer _timer;
-    private readonly ObservableCollection<TransferRow> _active = [];
-    private readonly ObservableCollection<TransferRow> _finished = [];
+    private readonly ObservableCollection<TransferRow> _rows = [];
     private readonly Dictionary<Guid, UIElement> _promptCards = [];
     private readonly Dictionary<Guid, string> _chosenFolders = [];
     private Action? _refreshFiles;
     private TransferTracker? _filesOf;
     private string? _shownCode;
+    private PairingCode? _renewed;
     private int _syncQueued;
     private bool _dialogOpen;
     private bool _closing;
@@ -36,10 +37,10 @@ public sealed partial class MainWindow : Window
         _controller = controller;
         InitializeComponent();
         SystemBackdrop = new MicaBackdrop();
-        AppWindow.Resize(new(1000, 760));
+        AppWindow.Resize(new(860, 820));
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Filer.ico"));
         AppWindow.Closing += OnClosing;
-        ActiveList.ItemsSource = _active;
-        FinishedList.ItemsSource = _finished;
+        TransferList.ItemsSource = _rows;
         NameBox.Text = controller.Settings.DeviceName;
         FolderText.Text = controller.Settings.DownloadFolder;
 
@@ -56,6 +57,7 @@ public sealed partial class MainWindow : Window
                 ShowNotice(text);
         });
         Sync();
+        _ = Task.Run(_controller.StartAsync); // Reachable for as long as the window is open.
     }
 
     /// <summary>Folds any number of change events into one update, however fast they arrive.</summary>
@@ -75,34 +77,46 @@ public sealed partial class MainWindow : Window
     {
         if (_closing)
             return;
-        var sessions = _controller.Sessions;
-        var connected = sessions.Count > 0;
-        ConnectionText.Text = connected
-            ? "Connected to " + string.Join(", ", sessions.Select(s => s.Peer.Device.Name))
-            : _controller.IsListening ? "Waiting for your iPhone" : "Not connected";
-        ConnectionHint.Text = connected
-            ? "Keep Filer open on the iPhone while files are moving."
-            : _controller.IsListening
-                ? "Both devices must be on the same Wi-Fi. If Windows Firewall asks, allow Filer on private networks."
-                : "Connect your iPhone to send and receive files over your own network.";
-        ConnectButton.Content = _controller.IsListening ? "Show a new code" : "Connect iPhone";
-        ConnectButton.Visibility = connected ? Visibility.Collapsed : Visibility.Visible;
-        SendFilesButton.Visibility = SendFolderButton.Visibility = connected ? Visibility.Visible : Visibility.Collapsed;
-        StopButton.Visibility = _controller.IsListening ? Visibility.Visible : Visibility.Collapsed;
-        StopButton.Content = connected ? "Disconnect" : "Stop";
+        var session = _controller.Sessions.FirstOrDefault();
+        ConnectPanel.Visibility = Show(session is null);
+        ConnectedPanel.Visibility = Show(session is not null);
+        if (session is not null)
+        {
+            ConnectionText.Text = "Connected to " + session.Peer.Device.Name;
+            LinkText.Text = _controller.LinkOf(session) switch
+            {
+                LinkKind.UsbCable => "Over the USB cable",
+                LinkKind.IPhoneHotspot => "Over the iPhone's hotspot",
+                _ => "Over your local network",
+            };
+            ReceiveLabel.Text = _controller.ReceiveNext ? "Waiting..." : "Receive";
+            ReceiveHint.Visibility = Show(_controller.ReceiveNext);
+        }
+        else
+        {
+            NetworkText.Text = _controller.Link switch
+            {
+                LinkKind.UsbCable => "The iPhone's cable is connected. Ready to scan.",
+                LinkKind.IPhoneHotspot => "On the iPhone's hotspot. Ready to scan.",
+                LinkKind.Network => "On a local network. This works if the iPhone is on the same one.",
+                _ => "No network yet. The code appears once this PC joins the hotspot or the cable is plugged in.",
+            };
+        }
 
         SyncCode();
         SyncPrompts();
         SyncTransfers();
-        if (DevicesPage.Visibility == Visibility.Visible)
+        if (SettingsPage.Visibility == Visibility.Visible)
             _ = SyncDevicesAsync();
         UpdateTimer();
     }
 
+    private static Visibility Show(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+
     private void SyncCode()
     {
         var code = _controller.Code;
-        CodePanel.Visibility = code is null ? Visibility.Collapsed : Visibility.Visible;
+        CodePanel.Visibility = Show(code is not null);
         if (code?.Uri == _shownCode)
             return;
         _shownCode = code?.Uri;
@@ -126,19 +140,22 @@ public sealed partial class MainWindow : Window
     private void SyncTransfers()
     {
         var transfers = _controller.Transfers;
-        foreach (var row in _active.Where(r => r.Transfer.Completion.IsCompleted))
+        foreach (var row in _rows.Where(r => r.Active && r.Transfer.Completion.IsCompleted))
         {
             row.Refresh();
             var done = row.Transfer.Summary().State == TransferState.Completed;
             _chosenFolders.Remove(row.Transfer.Id, out var folder);
+            if (row.Transfer.Direction == TransferDirection.Incoming)
+                folder ??= _controller.Settings.DownloadFolder;
             ShowNotice($"{row.Summary}. {row.Status}", done ? InfoBarSeverity.Success : InfoBarSeverity.Warning, done ? folder : null);
         }
 
-        Reconcile(_active, [.. transfers.Where(t => !t.Completion.IsCompleted)]);
-        Reconcile(_finished, [.. transfers.Where(t => t.Completion.IsCompleted)]);
+        Reconcile(_rows, transfers);
+        TransfersPanel.Visibility = Show(_rows.Count > 0);
+        ClearButton.Visibility = Show(_rows.Any(r => !r.Active));
     }
 
-    private static void Reconcile(ObservableCollection<TransferRow> rows, List<TransferTracker> wanted)
+    private static void Reconcile(ObservableCollection<TransferRow> rows, IReadOnlyList<TransferTracker> wanted)
     {
         for (var i = rows.Count - 1; i >= 0; i--)
         {
@@ -157,7 +174,7 @@ public sealed partial class MainWindow : Window
     {
         if (_closing)
             return; // Closing raises VisibilityChanged, when the window can no longer be read.
-        if (Visible && (_active.Count > 0 || _controller.Code is not null || _refreshFiles is not null))
+        if (Visible && (_rows.Any(r => r.Active) || _controller.Code is not null || _refreshFiles is not null))
             _timer.Start();
         else
             _timer.Stop();
@@ -165,13 +182,18 @@ public sealed partial class MainWindow : Window
 
     private void Tick()
     {
-        foreach (var row in _active)
+        foreach (var row in _rows.Where(r => r.Active))
             row.Refresh();
         _refreshFiles?.Invoke();
         if (_controller.Code is { } code)
         {
             var left = code.ExpiresAt - DateTimeOffset.UtcNow;
-            ExpiryText.Text = left > TimeSpan.Zero ? $"Expires in {left:m\\:ss}" : "Expired. Show a new code.";
+            ExpiryText.Text = left > TimeSpan.Zero ? $"A new code appears in {left:m\\:ss}" : "Making a new code";
+            if (left <= TimeSpan.Zero && _renewed != code)
+            {
+                _renewed = code;
+                _ = Task.Run(_controller.StartAsync);
+            }
         }
     }
 
@@ -191,17 +213,16 @@ public sealed partial class MainWindow : Window
             var card = prompt is PairingPrompt pairing ? PairingCard(pairing) : TransferCard((TransferPrompt)prompt);
             _promptCards[prompt.Id] = card;
             PromptList.Children.Add(card);
-            Nav.SelectedItem = NavTransfer;
+            ShowSettings(false);
             FlashTaskbar();
         }
     }
 
     private Border PairingCard(PairingPrompt prompt) => Card(
-        $"Allow \"{prompt.Device.Name}\" to connect?",
-        "Allow this only if you are pairing your own device right now.",
-        Action("Allow and remember", "PairRemember", () => prompt.Respond(PairingApproval.AllowAndRemember), accent: true),
-        Action("Allow once", "PairOnce", () => prompt.Respond(PairingApproval.AllowOnce)),
-        Action("Deny", "PairDeny", () => prompt.Respond(PairingApproval.Deny)));
+        $"Connect \"{prompt.Device.Name}\"?",
+        "Connect only if this is your iPhone. It can then reconnect without a code until you forget it in Settings.",
+        Action("Connect", "PairRemember", () => prompt.Respond(PairingApproval.AllowAndRemember), accent: true),
+        Action("Cancel", "PairDeny", () => prompt.Respond(PairingApproval.Deny)));
 
     private Border TransferCard(TransferPrompt prompt)
     {
@@ -297,9 +318,27 @@ public sealed partial class MainWindow : Window
 
     // ---------------------------------------------------------------- actions
 
-    private async void OnConnect(object sender, RoutedEventArgs e) => await GuardAsync(ConnectButton, _controller.StartPairingAsync);
+    private void OnDisconnect(object sender, RoutedEventArgs e)
+    {
+        foreach (var session in _controller.Sessions)
+            _controller.Disconnect(session);
+    }
 
-    private async void OnStop(object sender, RoutedEventArgs e) => await GuardAsync(StopButton, _controller.StopAsync);
+    private void OnReceive(object sender, RoutedEventArgs e) => _controller.SetReceiveNext(!_controller.ReceiveNext);
+
+    private void OnOpenWifi(object sender, RoutedEventArgs e) => Launch("ms-availablenetworks:");
+
+    private void OnOpenSettings(object sender, RoutedEventArgs e) => ShowSettings(true);
+
+    private void OnCloseSettings(object sender, RoutedEventArgs e) => ShowSettings(false);
+
+    private void ShowSettings(bool on)
+    {
+        SettingsPage.Visibility = Show(on);
+        HomePage.Visibility = Show(!on);
+        if (on)
+            _ = SyncDevicesAsync();
+    }
 
     private async void OnSendFiles(object sender, RoutedEventArgs e)
     {
@@ -328,7 +367,7 @@ public sealed partial class MainWindow : Window
         var transfer = ((TransferRow)((Button)sender).Tag).Transfer;
         // Only visible rows are realized, so five thousand files cost about as much as ten.
         var rows = transfer.Snapshot().Files.Select(f => new FileRow(f)).ToList();
-        var list = new ListView { ItemsSource = rows, SelectionMode = ListViewSelectionMode.None, Height = 380, ItemTemplate = (DataTemplate)Nav.Resources["FileTemplate"] };
+        var list = new ListView { ItemsSource = rows, SelectionMode = ListViewSelectionMode.None, Height = 380, ItemTemplate = (DataTemplate)Root.Resources["FileTemplate"] };
         _refreshFiles = () =>
         {
             var files = transfer.Snapshot().Files;
@@ -352,26 +391,12 @@ public sealed partial class MainWindow : Window
         var devices = await _controller.Devices.ListAsync(default);
         DeviceList.Children.Clear();
         if (devices.Count == 0)
-            DeviceList.Children.Add(new TextBlock { Text = "No remembered devices yet.", Style = Style<TextBlock>("Secondary") });
+            DeviceList.Children.Add(new TextBlock { Text = "None yet.", Style = Style<TextBlock>("Secondary") });
         foreach (var device in devices)
         {
-            DeviceList.Children.Add(Card(device.Name, "ID " + Convert.ToHexString(device.Fingerprint)[..16],
+            DeviceList.Children.Add(Card(device.Name, null,
                 Action("Forget", "ForgetDevice", () => _ = _controller.RevokeAsync(device))));
         }
-    }
-
-    private void OnNavigate(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
-    {
-        if (SettingsPage is null || args.SelectedItem is not NavigationViewItem { Tag: string page })
-            return;
-        TransferPage.Visibility = Show("Transfer");
-        DevicesPage.Visibility = Show("Devices");
-        ActivityPage.Visibility = Show("Activity");
-        SettingsPage.Visibility = Show("Settings");
-        if (page == "Devices")
-            _ = SyncDevicesAsync();
-
-        Visibility Show(string name) => page == name ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnClear(object sender, RoutedEventArgs e) => _controller.ClearFinished();
@@ -383,11 +408,23 @@ public sealed partial class MainWindow : Window
         try
         {
             Directory.CreateDirectory(folder);
-            Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true })?.Dispose();
+            Launch(folder);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             ShowNotice(ErrorText.For(ErrorCodes.PermissionDenied), InfoBarSeverity.Warning);
+        }
+    }
+
+    private void Launch(string target)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(target) { UseShellExecute = true })?.Dispose();
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            ShowNotice("Windows couldn't open that.", InfoBarSeverity.Warning);
         }
     }
 
@@ -413,7 +450,7 @@ public sealed partial class MainWindow : Window
         if (_closing)
             return;
         args.Cancel = true; // Close for real once connections are shut and staging is cleaned up.
-        if (_active.Count > 0)
+        if (_rows.Any(r => r.Active))
         {
             var answer = await ShowDialogAsync(new ContentDialog
             {
@@ -446,23 +483,6 @@ public sealed partial class MainWindow : Window
         finally
         {
             _dialogOpen = false;
-        }
-    }
-
-    private async Task GuardAsync(Button button, Func<Task> action)
-    {
-        button.IsEnabled = false;
-        try
-        {
-            await Task.Run(action);
-        }
-        catch (Exception ex) when (ex is FilerException or IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
-        {
-            ShowNotice(ErrorText.For((ex as FilerException)?.Code ?? ErrorCodes.InternalError));
-        }
-        finally
-        {
-            button.IsEnabled = true;
         }
     }
 

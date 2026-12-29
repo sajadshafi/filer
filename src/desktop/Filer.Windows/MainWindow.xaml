@@ -5,8 +5,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Filer.Windows"
     Title="Filer">
-    <NavigationView x:Name="Nav" PaneDisplayMode="LeftCompact" IsBackButtonVisible="Collapsed" IsSettingsVisible="False" SelectionChanged="OnNavigate">
-        <NavigationView.Resources>
+    <Grid x:Name="Root">
+        <Grid.Resources>
             <DataTemplate x:Key="FileTemplate" x:DataType="local:FileRow">
                 <Grid ColumnSpacing="8" Padding="0,4">
                     <Grid.ColumnDefinitions>
@@ -20,51 +20,117 @@
                     <Button Grid.Column="1" Content="Cancel" Click="OnCancelFile" IsEnabled="{x:Bind CanCancel, Mode=OneWay}" AutomationProperties.Name="{x:Bind CancelLabel}" />
                 </Grid>
             </DataTemplate>
-        </NavigationView.Resources>
-        <NavigationView.MenuItems>
-            <NavigationViewItem x:Name="NavTransfer" Content="Transfer" Tag="Transfer" IsSelected="True"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8AB;" /></NavigationViewItem.Icon></NavigationViewItem>
-            <NavigationViewItem x:Name="NavDevices" Content="Devices" Tag="Devices"><NavigationViewItem.Icon><FontIcon Glyph="&#xE8EA;" /></NavigationViewItem.Icon></NavigationViewItem>
-            <NavigationViewItem x:Name="NavActivity" Content="Activity" Tag="Activity"><NavigationViewItem.Icon><FontIcon Glyph="&#xE81C;" /></NavigationViewItem.Icon></NavigationViewItem>
-            <NavigationViewItem x:Name="NavSettings" Content="Settings" Tag="Settings"><NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon></NavigationViewItem>
-        </NavigationView.MenuItems>
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-            <InfoBar x:Name="NoticeBar" Severity="Informational" Margin="24,12,24,0" />
+        </Grid.Resources>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-            <ScrollViewer x:Name="TransferPage" Grid.Row="1" Padding="24,16">
-                <StackPanel Spacing="16" MaxWidth="900" HorizontalAlignment="Stretch">
-                    <TextBlock Text="Transfer" Style="{StaticResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1" />
-                    <StackPanel x:Name="PromptList" Spacing="12" AutomationProperties.LiveSetting="Assertive" />
+        <Grid Padding="24,16,24,8" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Image Source="ms-appx:///Assets/Logo.png" Width="36" Height="36" AutomationProperties.AccessibilityView="Raw" />
+            <TextBlock Grid.Column="1" Text="Filer" Margin="4,0,0,0" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level1" />
+            <Button Grid.Column="2" Content="Received files" Click="OnOpenFolder" />
+            <Button x:Name="SettingsButton" Grid.Column="3" Content="Settings" Click="OnOpenSettings" />
+        </Grid>
 
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel Spacing="12">
-                            <TextBlock x:Name="ConnectionText" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-                            <TextBlock x:Name="ConnectionHint" Style="{StaticResource Secondary}" />
-                            <StackPanel x:Name="CodePanel" Orientation="Horizontal" Spacing="20" Visibility="Collapsed">
-                                <Border Background="White" CornerRadius="8" Padding="4" VerticalAlignment="Top">
-                                    <Image x:Name="QrImage" Width="208" Height="208" AutomationProperties.Name="Pairing QR code" />
-                                </Border>
-                                <StackPanel Spacing="6" MaxWidth="380">
-                                    <TextBlock Text="Scan this with Filer on your iPhone" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
-                                    <TextBlock Text="Can't scan? Choose Connect manually on the iPhone and enter:" Style="{StaticResource Secondary}" />
-                                    <TextBlock x:Name="AddressText" IsTextSelectionEnabled="True" FontFamily="Consolas" FontSize="16" />
-                                    <TextBlock x:Name="CodeText" IsTextSelectionEnabled="True" FontFamily="Consolas" FontSize="16" />
-                                    <TextBlock x:Name="ExpiryText" Style="{StaticResource Secondary}" />
+        <InfoBar x:Name="NoticeBar" Grid.Row="1" Severity="Informational" Margin="24,8" />
+
+        <ScrollViewer x:Name="HomePage" Grid.Row="2" Padding="24,8,24,24">
+            <StackPanel Spacing="16" MaxWidth="860">
+                <StackPanel x:Name="PromptList" Spacing="12" AutomationProperties.LiveSetting="Assertive" />
+
+                <Border x:Name="ConnectPanel" Style="{StaticResource Card}" Padding="24">
+                    <StackPanel Spacing="20">
+                        <TextBlock Text="Connect your iPhone" Style="{StaticResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level2" />
+                        <Grid ColumnSpacing="32">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="18">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="1. Turn on Personal Hotspot" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                                    <TextBlock Text="It's in Settings on the iPhone." Style="{StaticResource Secondary}" />
+                                </StackPanel>
+                                <StackPanel Spacing="8">
+                                    <TextBlock Text="2. Join it from this PC, or plug in the cable" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                                    <Button Content="Show Wi-Fi networks" Click="OnOpenWifi" />
+                                    <TextBlock x:Name="NetworkText" Style="{StaticResource Secondary}" AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="3. Scan the code with Filer on the iPhone" Style="{StaticResource BodyStrongTextBlockStyle}" TextWrapping="Wrap" />
+                                    <TextBlock Text="If Windows Firewall asks, allow public networks too. Windows treats a hotspot as public." Style="{StaticResource Secondary}" />
                                 </StackPanel>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button x:Name="ConnectButton" Content="Connect iPhone" Style="{StaticResource AccentButtonStyle}" Click="OnConnect" />
-                                <Button x:Name="StopButton" Content="Stop" Click="OnStop" />
-                                <Button x:Name="SendFilesButton" Content="Send files" Style="{StaticResource AccentButtonStyle}" Click="OnSendFiles" />
-                                <Button x:Name="SendFolderButton" Content="Send folder" Click="OnSendFolder" />
+                            <StackPanel x:Name="CodePanel" Grid.Column="1" Width="264" Spacing="8" Visibility="Collapsed">
+                                <Border Background="White" CornerRadius="12" Padding="8">
+                                    <Image x:Name="QrImage" Width="248" Height="248" AutomationProperties.Name="Pairing QR code" />
+                                </Border>
+                                <TextBlock x:Name="ExpiryText" Style="{StaticResource Secondary}" HorizontalAlignment="Center" />
+                                <Expander x:Name="TypeCode" Header="Can't scan?" HorizontalAlignment="Stretch">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="On the iPhone, choose Type the code instead." Style="{StaticResource Secondary}" />
+                                        <TextBlock x:Name="AddressText" IsTextSelectionEnabled="True" FontFamily="Consolas" TextWrapping="Wrap" />
+                                        <TextBlock x:Name="CodeText" IsTextSelectionEnabled="True" FontFamily="Consolas" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Expander>
                             </StackPanel>
-                        </StackPanel>
-                    </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
 
-                    <ItemsControl x:Name="ActiveList">
+                <StackPanel x:Name="ConnectedPanel" Spacing="16" Visibility="Collapsed">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock x:Name="ConnectionText" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock x:Name="LinkText" Style="{StaticResource Secondary}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Disconnect" Click="OnDisconnect" />
+                    </Grid>
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="SendButton" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Stretch" Height="170" CornerRadius="16" AutomationProperties.Name="Send">
+                            <StackPanel Spacing="12">
+                                <FontIcon Glyph="&#xE74A;" FontSize="40" />
+                                <TextBlock Text="Send" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="Bottom">
+                                    <MenuFlyoutItem Text="Files" Click="OnSendFiles" />
+                                    <MenuFlyoutItem Text="Folder" Click="OnSendFolder" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                        <Button x:Name="ReceiveButton" Grid.Column="1" HorizontalAlignment="Stretch" Height="170" CornerRadius="16" Click="OnReceive" AutomationProperties.Name="Receive">
+                            <StackPanel Spacing="12">
+                                <FontIcon Glyph="&#xE74B;" FontSize="40" />
+                                <TextBlock x:Name="ReceiveLabel" Text="Receive" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <TextBlock x:Name="ReceiveHint" Text="Now choose Send on the iPhone. The files are saved without asking again. Press Receive again to stop waiting." Style="{StaticResource Secondary}" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+
+                <StackPanel x:Name="TransfersPanel" Spacing="8" Visibility="Collapsed">
+                    <Grid>
+                        <TextBlock Text="Transfers" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" AutomationProperties.HeadingLevel="Level2" />
+                        <Button x:Name="ClearButton" Content="Clear" Click="OnClear" HorizontalAlignment="Right" />
+                    </Grid>
+                    <ItemsControl x:Name="TransferList">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="local:TransferRow">
                                 <Border Style="{StaticResource Card}" Margin="0,0,0,8">
@@ -79,70 +145,37 @@
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>
                                         <StackPanel>
-                                            <TextBlock Text="{x:Bind Title}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{x:Bind Summary}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Text="{x:Bind Status, Mode=OneWay}" Style="{StaticResource Secondary}" />
                                         </StackPanel>
                                         <Button Grid.Column="1" Content="Files" AutomationProperties.AutomationId="ShowFiles" Tag="{x:Bind}" Click="OnShowFiles" />
-                                        <Button Grid.Column="2" Content="Cancel" Tag="{x:Bind}" Click="OnCancelTransfer" IsEnabled="{x:Bind Active, Mode=OneWay}" />
-                                        <ProgressBar Grid.Row="1" Grid.ColumnSpan="3" Value="{x:Bind Percent, Mode=OneWay}" AutomationProperties.Name="{x:Bind Title}" />
+                                        <Button Grid.Column="2" Content="Cancel" Tag="{x:Bind}" Click="OnCancelTransfer" Visibility="{x:Bind Active, Mode=OneWay}" />
+                                        <ProgressBar Grid.Row="1" Grid.ColumnSpan="3" Value="{x:Bind Percent, Mode=OneWay}" Visibility="{x:Bind Active, Mode=OneWay}" AutomationProperties.Name="{x:Bind Summary}" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
-            </ScrollViewer>
+            </StackPanel>
+        </ScrollViewer>
 
-            <ScrollViewer x:Name="DevicesPage" Grid.Row="1" Padding="24,16" Visibility="Collapsed">
-                <StackPanel Spacing="16" MaxWidth="900" HorizontalAlignment="Stretch">
-                    <TextBlock Text="Devices" Style="{StaticResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1" />
-                    <TextBlock Style="{StaticResource Secondary}" Text="Remembered devices can reconnect without a code. You still approve every transfer." />
-                    <StackPanel x:Name="DeviceList" Spacing="8" />
-                </StackPanel>
-            </ScrollViewer>
-
-            <Grid x:Name="ActivityPage" Grid.Row="1" Padding="24,16" RowSpacing="16" Visibility="Collapsed">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <StackPanel Spacing="8">
-                    <TextBlock Text="Activity" Style="{StaticResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1" />
-                    <TextBlock Style="{StaticResource Secondary}" Text="This list stays on this computer and is forgotten when Filer closes." />
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button Content="Open download folder" Click="OnOpenFolder" />
-                        <Button Content="Clear" Click="OnClear" />
-                    </StackPanel>
-                </StackPanel>
-                <ListView x:Name="FinishedList" Grid.Row="1" SelectionMode="None">
-                    <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="local:TransferRow">
-                            <Grid ColumnSpacing="8" Padding="0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <TextBlock Text="{x:Bind Summary}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{x:Bind Status, Mode=OneWay}" Style="{StaticResource Secondary}" />
-                                </StackPanel>
-                                <Button Grid.Column="1" Content="Files" Tag="{x:Bind}" Click="OnShowFiles" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-            </Grid>
-
-            <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Padding="24,16" Visibility="Collapsed">
-                <StackPanel Spacing="16" MaxWidth="600" HorizontalAlignment="Left">
-                    <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level1" />
-                    <TextBox x:Name="NameBox" Header="Name shown on your iPhone" MaxLength="64" LostFocus="OnNameChanged" />
-                    <TextBlock Text="Download folder" />
+        <ScrollViewer x:Name="SettingsPage" Grid.Row="2" Padding="24,8,24,24" Visibility="Collapsed">
+            <StackPanel Spacing="16" MaxWidth="860">
+                <Grid>
+                    <TextBlock Text="Settings" Style="{StaticResource TitleTextBlockStyle}" AutomationProperties.HeadingLevel="Level2" />
+                    <Button Content="Done" Style="{StaticResource AccentButtonStyle}" Click="OnCloseSettings" HorizontalAlignment="Right" />
+                </Grid>
+                <TextBox x:Name="NameBox" Header="Name shown on your iPhone" MaxLength="64" LostFocus="OnNameChanged" />
+                <StackPanel Spacing="6">
+                    <TextBlock Text="Save received files in" />
                     <TextBlock x:Name="FolderText" Style="{StaticResource Secondary}" IsTextSelectionEnabled="True" />
                     <Button Content="Change folder" Click="OnChangeFolder" />
-                    <TextBlock Style="{StaticResource Secondary}" Text="Filer sends files directly between your devices. It has no account, cloud service or usage tracking." />
                 </StackPanel>
-            </ScrollViewer>
-        </Grid>
-    </NavigationView>
+                <TextBlock Text="Remembered iPhones" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <StackPanel x:Name="DeviceList" Spacing="8" />
+                <TextBlock Style="{StaticResource Secondary}" Text="Files go directly between your devices. Filer has no account, cloud service or usage tracking." />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </Window>

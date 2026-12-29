@@ -99,7 +99,12 @@ private struct ConnectView: View {
             .controlSize(.large)
             Button("Type the code instead") { typing = true }.frame(maxWidth: .infinity)
             if let computer = model.computer {
-                Text("\(computer.name) connects by itself when Filer is open there.").font(.footnote).foregroundStyle(.secondary)
+                if model.stayDisconnected {
+                    Button("Connect to \(computer.name)") { model.reconnectNow() }.frame(maxWidth: .infinity)
+                } else {
+                    Text("Looking for \(computer.name). It connects by itself when Filer is open there.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
             Text("Already on the same Wi-Fi? That works too.").font(.footnote).foregroundStyle(.secondary)
         }

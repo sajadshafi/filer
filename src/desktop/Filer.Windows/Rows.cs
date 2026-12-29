@@ -30,12 +30,10 @@ public sealed partial class TransferRow : Row
         var files = transfer.Manifest.Entries.Where(e => e.IsFile).ToList();
         var what = files.Count == 1 ? Path.GetFileName(files[0].Path) : Format.Files(files.Count);
         Summary = transfer.Direction == TransferDirection.Outgoing ? $"{what} to {transfer.PeerName}" : $"{what} from {transfer.PeerName}";
-        Title = (transfer.Direction == TransferDirection.Outgoing ? "Sending " : "Receiving ") + Summary;
         Refresh();
     }
 
     public TransferTracker Transfer { get; }
-    public string Title { get; }
     public string Summary { get; }
     public string Status { get => _status; private set => Set(ref _status, value, nameof(Status)); }
     public double Percent { get => _percent; private set => Set(ref _percent, value, nameof(Percent)); }

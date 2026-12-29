@@ -8,6 +8,13 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
+            <Color x:Key="SystemAccentColor">#0B6B57</Color>
+            <Color x:Key="SystemAccentColorLight1">#1D9179</Color>
+            <Color x:Key="SystemAccentColorLight2">#4CC3A8</Color>
+            <Color x:Key="SystemAccentColorLight3">#8FE0CD</Color>
+            <Color x:Key="SystemAccentColorDark1">#0B6B57</Color>
+            <Color x:Key="SystemAccentColorDark2">#085343</Color>
+            <Color x:Key="SystemAccentColorDark3">#053A2F</Color>
             <Style x:Key="Card" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />

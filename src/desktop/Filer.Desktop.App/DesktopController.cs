@@ -138,7 +138,7 @@ public sealed class DesktopController : IIncomingTransferHandler, IPairingApprov
     public Task StartAsync()
     {
         _wanted = true;
-        return RefreshAsync();
+        return RefreshOrTellAsync();
     }
 
     /// <summary>Closes the listener and every connection, and waits until staging files are gone.</summary>
@@ -159,9 +159,14 @@ public sealed class DesktopController : IIncomingTransferHandler, IPairingApprov
 
     private Task RefreshAsync() => ExclusiveAsync(async () =>
     {
-        if (!_wanted || Sessions.Count > 0)
-            return; // An open connection is left alone; the end of it leads back here.
+        if (!_wanted)
+            return;
         var found = _findAddresses();
+        // A working connection is left alone; the end of it leads back here. One whose address is gone is dead.
+        foreach (var session in Sessions.Where(s => !found.Any(a => a.Address.Equals(s.LocalAddress))))
+            Disconnect(session);
+        if (Sessions.Count > 0)
+            return;
         if (_running is { } running && !running.Found.SequenceEqual(found))
             await CloseAsync().ConfigureAwait(false);
         if (found.Count == 0)
@@ -296,14 +301,14 @@ public sealed class DesktopController : IIncomingTransferHandler, IPairingApprov
             {
                 ReceiveNext = false;
                 Code = null; // Used up by the connection that just ended.
-                _ = Task.Run(RefreshAsync);
+                _ = Task.Run(RefreshOrTellAsync);
             };
             service.Rejected += code =>
             {
                 Notice?.Invoke("A device could not connect. " + ErrorText.For(code));
                 if (_pairing.CurrentSessionId is null)
                     Code = null;
-                _ = Task.Run(RefreshAsync);
+                _ = Task.Run(RefreshOrTellAsync);
             };
 
             IAsyncDisposable? advertisement = null;
@@ -378,15 +383,20 @@ public sealed class DesktopController : IIncomingTransferHandler, IPairingApprov
         foreach (var delay in (int[])[700, 3000])
         {
             await Task.Delay(delay).ConfigureAwait(false);
-            try
-            {
-                if (_wanted)
-                    await RefreshAsync().ConfigureAwait(false);
-            }
-            catch (Exception ex) when (ex is FilerException or IOException or UnauthorizedAccessException or NetworkInformationException)
-            {
-                Notice?.Invoke(ErrorText.For((ex as FilerException)?.Code ?? ErrorCodes.TransportUnavailable));
-            }
+            await RefreshOrTellAsync().ConfigureAwait(false);
+        }
+    }
+
+    private async Task RefreshOrTellAsync()
+    {
+        try
+        {
+            await RefreshAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is FilerException or IOException or UnauthorizedAccessException or
+                                       NetworkInformationException or System.Security.Cryptography.CryptographicException)
+        {
+            Notice?.Invoke(ErrorText.For((ex as FilerException)?.Code ?? ErrorCodes.TransportUnavailable));
         }
     }
 

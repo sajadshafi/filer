@@ -11,12 +11,14 @@
     <SelfContained>false</SelfContained>
     <UseWinUI>true</UseWinUI>
     <WindowsPackageType>None</WindowsPackageType>
+    <ApplicationIcon>Assets/Filer.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Prefer a small footprint over peak throughput: one heap, and give memory back. -->
     <ServerGarbageCollection>false</ServerGarbageCollection>
     <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
   </PropertyGroup>
   <ItemGroup>
+    <Content Update="Assets/**" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
     <ProjectReference Include="../Filer.Desktop.App/Filer.Desktop.App.csproj" />

@@ -90,6 +90,9 @@ public sealed class ReceiveService(
         // Not disposed: Disconnect may race with the session ending, and it holds no timer.
         var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var session = new TransferSession(connection, peer, handler, options);
+        // A device that comes back has lost its old connection, even if this side has not noticed yet.
+        foreach (var stale in _sessions.Keys.Where(s => s.Peer.Device.Fingerprint.AsSpan().SequenceEqual(peer.Device.Fingerprint)))
+            Disconnect(stale);
         _sessions[session] = stop;
         Connected?.Invoke(session);
         var reason = await session.RunAsync(stop.Token).ConfigureAwait(false);

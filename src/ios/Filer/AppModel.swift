@@ -37,7 +37,7 @@ final class AppModel {
     private var attempt: Task<Void, Never>?
     private var samples: [UUID: (Date, Int64)] = [:]
     private var cleanups: [UUID: @Sendable () -> Void] = [:]
-    private var stayDisconnected = false
+    private(set) var stayDisconnected = false
     private var background = UIBackgroundTaskIdentifier.invalid
 
     static let inbox = URL.documentsDirectory
@@ -80,6 +80,11 @@ final class AppModel {
         }
     }
 
+    func reconnectNow() {
+        stayDisconnected = false
+        reconnect()
+    }
+
     func disconnect() {
         stayDisconnected = true
         attempt?.cancel()
@@ -96,8 +101,10 @@ final class AppModel {
         if quietly, attempt != nil { return }
         attempt?.cancel()
         problem = nil
-        if !quietly { stayDisconnected = false }
-        link = .connecting
+        if !quietly {
+            stayDisconnected = false
+            link = .connecting
+        }
         attempt = Task {
             do {
                 try await action()
@@ -106,7 +113,6 @@ final class AppModel {
                 link = .none
                 let code = (error as? FilerError)?.code ?? .internalError
                 if !quietly || code == .permissionDenied { problem = Self.text(for: code) }
-                if quietly, code == .authenticationFailed { computer = nil; DeviceStore.computer = nil } // Forgotten there.
             }
             guard !Task.isCancelled else { return }
             attempt = nil
@@ -129,6 +135,10 @@ final class AppModel {
             run(connection, desktop)
         } catch {
             connection.close()
+            if secret == nil, (error as? FilerError)?.code == .authenticationFailed {
+                computer = nil // It proved its identity and then refused this phone: it was told to forget it.
+                DeviceStore.computer = nil
+            }
             throw error
         }
     }

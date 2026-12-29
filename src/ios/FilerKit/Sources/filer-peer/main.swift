@@ -6,6 +6,14 @@ import FilerProtocol
 import FilerTransfer
 import Foundation
 
+/// Unlike `precondition`, says why in a release build.
+func check(_ condition: Bool, _ message: @autoclosure () -> String) {
+    guard !condition else { return }
+    FileHandle.standardError.write(Data("FAILED: \(message())\n".utf8))
+    exit(1)
+}
+
+setvbuf(stdout, nil, _IONBF, 0)
 let arguments = CommandLine.arguments
 guard arguments.count >= 5, let expected = Int(arguments[3]) else { exit(2) }
 let payload = try PairingPayload(uri: try String(contentsOfFile: arguments[1], encoding: .utf8))
@@ -14,9 +22,9 @@ let key = P256.Signing.PrivateKey()
 
 do {
     _ = try await FilerConnection.connect(toAnyOf: payload.hosts, port: payload.port, pin: Data(count: 32))
-    fatalError("a wrong pin was accepted")
+    check(false, "a wrong pin was accepted")
 } catch let error as FilerError {
-    precondition(error.code == .authenticationFailed, "wrong pin: unexpected \(error)")
+    check(error.code == .authenticationFailed, "wrong pin: unexpected \(error)")
     print("wrong pin refused")
 }
 
@@ -35,13 +43,13 @@ func exchange(_ connection: FilerConnection, _ desktop: ClientHandshake.Desktop)
     let running = Task { await session.run() }
     let watchdog = Task {
         try await Task.sleep(for: .seconds(180))
-        fatalError("the transfers did not finish in time")
+        check(false, "the transfers did not finish in time")
     }
     try await session.send(try OutgoingFile.select(arguments[4...].map { URL(fileURLWithPath: $0) }))
     var left = expected + 1
     for await status in updates where status.state.isFinished {
         print("\(status.direction): \(status.state), \(status.fileCount) file(s), \(status.bytes) bytes")
-        precondition(status.state == .completed && status.failedFiles == 0 && status.bytes == status.totalBytes)
+        check(status.state == .completed && status.failedFiles == 0 && status.bytes == status.totalBytes, "incomplete transfer")
         left -= 1
         if left == 0 { break }
     }
@@ -51,7 +59,7 @@ func exchange(_ connection: FilerConnection, _ desktop: ClientHandshake.Desktop)
 }
 
 let (first, desktop) = try await pair(payload.secret)
-precondition(desktop.remembered)
+check(desktop.remembered, "the desktop did not remember this device")
 print("paired by code")
 try await exchange(first, desktop)
 

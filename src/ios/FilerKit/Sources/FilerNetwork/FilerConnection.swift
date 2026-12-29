@@ -68,6 +68,10 @@ public final class FilerConnection: FrameTransport {
                     case .waiting where connection.currentPath?.unsatisfiedReason == .localNetworkDenied:
                         result = .failure(FilerError(.permissionDenied, "Local network access is turned off for Filer."))
                         connection.cancel()
+                    case .waiting(.tls):
+                        // Network.framework would retry, but another try cannot change who the computer is.
+                        result = .failure(FilerError(.authenticationFailed, "The computer's identity could not be verified."))
+                        connection.cancel()
                     default:
                         return // Still trying; the deadline ends it.
                     }
