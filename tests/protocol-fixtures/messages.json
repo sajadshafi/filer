@@ -1,0 +1,335 @@
+{
+  "cases": [
+    {
+      "name": "hello",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"hello\",\"versions\":[1],\"deviceName\":\"iPhone\",\"nonce\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\",\"maxChunkSize\":1048576}",
+      "valid": true
+    },
+    {
+      "name": "hello_ack",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"hello_ack\",\"version\":1,\"deviceName\":\"Desktop\",\"nonce\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\",\"maxChunkSize\":1048576,\"pairingSessionId\":\"7c9e6679-7425-40de-944b-e07fc1f90ae7\"}",
+      "valid": true
+    },
+    {
+      "name": "pair_request",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"pair_request\",\"mode\":\"token\",\"publicKey\":\"BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\",\"signature\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==\",\"sessionId\":\"7c9e6679-7425-40de-944b-e07fc1f90ae7\",\"proof\":\"ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=\"}",
+      "valid": true
+    },
+    {
+      "name": "pair_accepted",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"pair_accepted\",\"remembered\":true,\"proof\":\"ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=\"}",
+      "valid": true
+    },
+    {
+      "name": "transfer_offer",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"transfer_offer\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"manifest\":{\"chunkSize\":262144,\"entries\":[{\"id\":1,\"path\":\"a.txt\",\"kind\":\"file\",\"size\":3}]}}",
+      "valid": true
+    },
+    {
+      "name": "transfer_accept",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"transfer_accept\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"skippedFileIds\":[2]}",
+      "valid": true
+    },
+    {
+      "name": "file_begin",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"file_begin\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"fileId\":1}",
+      "valid": true
+    },
+    {
+      "name": "file_chunk_ack",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"file_chunk_ack\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"fileId\":1,\"chunkIndex\":0}",
+      "valid": true
+    },
+    {
+      "name": "file_end",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"file_end\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"fileId\":1,\"size\":3,\"sha256\":\"ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=\"}",
+      "valid": true
+    },
+    {
+      "name": "file_verified",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"file_verified\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"fileId\":1,\"sha256\":\"ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=\"}",
+      "valid": true
+    },
+    {
+      "name": "transfer_complete",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"transfer_complete\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\"}",
+      "valid": true
+    },
+    {
+      "name": "cancel",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"cancel\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"fileId\":1,\"reason\":\"cancelled\"}",
+      "valid": true
+    },
+    {
+      "name": "pause",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"pause\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\"}",
+      "valid": true
+    },
+    {
+      "name": "resume_request",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"resume_request\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\"}",
+      "valid": true
+    },
+    {
+      "name": "error",
+      "frameType": 4,
+      "json": "{\"v\":1,\"type\":\"error\",\"code\":\"insufficient_storage\",\"message\":\"Disk full\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"fileId\":1}",
+      "valid": true
+    },
+    {
+      "name": "credential mode",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"pair_request\",\"mode\":\"credential\",\"publicKey\":\"BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\",\"signature\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==\"}",
+      "valid": true
+    },
+    {
+      "name": "connection-scoped error",
+      "frameType": 4,
+      "json": "{\"v\":1,\"type\":\"error\",\"code\":\"timeout\"}",
+      "valid": true
+    },
+    {
+      "name": "unknown optional field ignored",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"pause\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"future\":{\"x\":[1]}}",
+      "valid": true
+    },
+    {
+      "name": "uppercase uuid accepted",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"pause\",\"transferId\":\"0F8FAD5B-D9CB-469F-A165-70867728950E\"}",
+      "valid": true
+    },
+    {
+      "name": "future version",
+      "frameType": 1,
+      "json": "{\"v\":2,\"type\":\"pause\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\"}",
+      "valid": false,
+      "error": "unsupported_version"
+    },
+    {
+      "name": "missing version",
+      "frameType": 1,
+      "json": "{\"type\":\"pause\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\"}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "string version",
+      "frameType": 1,
+      "json": "{\"v\":\"1\",\"type\":\"pause\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\"}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "unknown type",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"format_disk\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\"}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "numeric type",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":1,\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\"}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "missing field",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"pause\"}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "null field",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"pause\",\"transferId\":null}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "bad uuid",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"pause\",\"transferId\":\"nope\"}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "array root",
+      "frameType": 1,
+      "json": "[]",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "truncated json",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"pause\"",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "trailing garbage",
+      "frameType": 1,
+      "json": "{\"v\": 1, \"type\": \"pause\", \"transferId\": \"0f8fad5b-d9cb-469f-a165-70867728950e\"}x",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "short nonce",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"hello\",\"versions\":[1],\"deviceName\":\"iPhone\",\"nonce\":\"eA==\",\"maxChunkSize\":1048576}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "invalid base64",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"hello\",\"versions\":[1],\"deviceName\":\"iPhone\",\"nonce\":\"!!!!\",\"maxChunkSize\":1048576}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "no versions",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"hello\",\"versions\":[],\"deviceName\":\"iPhone\",\"nonce\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\",\"maxChunkSize\":1048576}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "empty device name",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"hello\",\"versions\":[1],\"deviceName\":\"\",\"nonce\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\",\"maxChunkSize\":1048576}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "long device name",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"hello\",\"versions\":[1],\"deviceName\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"nonce\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\",\"maxChunkSize\":1048576}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "control character in device name",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"hello\",\"versions\":[1],\"deviceName\":\"a\\nb\",\"nonce\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\",\"maxChunkSize\":1048576}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "chunk size too small",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"hello\",\"versions\":[1],\"deviceName\":\"iPhone\",\"nonce\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\",\"maxChunkSize\":1}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "token mode without proof",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"pair_request\",\"mode\":\"token\",\"publicKey\":\"BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\",\"signature\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==\",\"sessionId\":\"7c9e6679-7425-40de-944b-e07fc1f90ae7\"}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "credential mode with proof",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"pair_request\",\"mode\":\"credential\",\"publicKey\":\"BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\",\"signature\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==\",\"sessionId\":\"7c9e6679-7425-40de-944b-e07fc1f90ae7\",\"proof\":\"ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=\"}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "negative file id",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"file_begin\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"fileId\":-1}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "file id over 32 bits",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"file_begin\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"fileId\":4294967296}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "fractional file id",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"file_begin\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"fileId\":1.5}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "negative size",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"file_end\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"fileId\":1,\"size\":-1,\"sha256\":\"ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=\"}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "size over 2^53-1",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"file_end\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"fileId\":1,\"size\":9007199254740992,\"sha256\":\"ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=\"}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "short digest",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"file_end\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"fileId\":1,\"size\":3,\"sha256\":\"eA==\"}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "unknown cancel reason",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"cancel\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"fileId\":1,\"reason\":\"bored\"}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "unknown error code",
+      "frameType": 4,
+      "json": "{\"v\":1,\"type\":\"error\",\"code\":\"boom\"}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "file error without transfer",
+      "frameType": 4,
+      "json": "{\"v\":1,\"type\":\"error\",\"code\":\"timeout\",\"fileId\":1}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "error in control frame",
+      "frameType": 1,
+      "json": "{\"v\":1,\"type\":\"error\",\"code\":\"insufficient_storage\",\"message\":\"Disk full\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\",\"fileId\":1}",
+      "valid": false,
+      "error": "protocol_error"
+    },
+    {
+      "name": "control in error frame",
+      "frameType": 4,
+      "json": "{\"v\":1,\"type\":\"pause\",\"transferId\":\"0f8fad5b-d9cb-469f-a165-70867728950e\"}",
+      "valid": false,
+      "error": "protocol_error"
+    }
+  ]
+}

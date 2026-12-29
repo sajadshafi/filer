@@ -1,0 +1,369 @@
+{
+  "cases": [
+    {
+      "name": "single file",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "file",
+            "size": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty file",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "file",
+            "size": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "nested",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "p",
+            "kind": "directory",
+            "size": 0
+          },
+          {
+            "id": 2,
+            "path": "p/a",
+            "kind": "file",
+            "size": 1
+          },
+          {
+            "id": 3,
+            "path": "p/q/b",
+            "kind": "file",
+            "size": 1,
+            "modifiedAt": 1700000000000
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty directory",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "p",
+            "kind": "directory",
+            "size": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "max file size",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "file",
+            "size": 9007199254740991
+          }
+        ]
+      }
+    },
+    {
+      "name": "no entries",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": []
+      },
+      "error": "invalid_manifest"
+    },
+    {
+      "name": "duplicate id",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "file",
+            "size": 1
+          },
+          {
+            "id": 1,
+            "path": "b",
+            "kind": "file",
+            "size": 1
+          }
+        ]
+      },
+      "error": "invalid_manifest"
+    },
+    {
+      "name": "duplicate path",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "file",
+            "size": 1
+          },
+          {
+            "id": 2,
+            "path": "a",
+            "kind": "file",
+            "size": 1
+          }
+        ]
+      },
+      "error": "invalid_manifest"
+    },
+    {
+      "name": "case collision",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "file",
+            "size": 1
+          },
+          {
+            "id": 2,
+            "path": "A",
+            "kind": "file",
+            "size": 1
+          }
+        ]
+      },
+      "error": "invalid_manifest"
+    },
+    {
+      "name": "non-ascii case collision",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "\u00e9",
+            "kind": "file",
+            "size": 1
+          },
+          {
+            "id": 2,
+            "path": "\u00c9",
+            "kind": "file",
+            "size": 1
+          }
+        ]
+      },
+      "error": "invalid_manifest"
+    },
+    {
+      "name": "file is implied directory",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "file",
+            "size": 1
+          },
+          {
+            "id": 2,
+            "path": "a/b",
+            "kind": "file",
+            "size": 1
+          }
+        ]
+      },
+      "error": "invalid_manifest"
+    },
+    {
+      "name": "file is declared directory",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "directory",
+            "size": 0
+          },
+          {
+            "id": 2,
+            "path": "a",
+            "kind": "file",
+            "size": 1
+          }
+        ]
+      },
+      "error": "invalid_manifest"
+    },
+    {
+      "name": "directory case collision",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "p/a",
+            "kind": "file",
+            "size": 1
+          },
+          {
+            "id": 2,
+            "path": "P/b",
+            "kind": "file",
+            "size": 1
+          }
+        ]
+      },
+      "error": "invalid_manifest"
+    },
+    {
+      "name": "symlink kind",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "symlink",
+            "size": 0
+          }
+        ]
+      },
+      "error": "invalid_manifest"
+    },
+    {
+      "name": "negative size",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "file",
+            "size": -1
+          }
+        ]
+      },
+      "error": "invalid_manifest"
+    },
+    {
+      "name": "directory with size",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "directory",
+            "size": 1
+          }
+        ]
+      },
+      "error": "invalid_manifest"
+    },
+    {
+      "name": "total overflow",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "file",
+            "size": 9007199254740991
+          },
+          {
+            "id": 2,
+            "path": "b",
+            "kind": "file",
+            "size": 1
+          }
+        ]
+      },
+      "error": "invalid_manifest"
+    },
+    {
+      "name": "chunk too small",
+      "manifest": {
+        "chunkSize": 65535,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "file",
+            "size": 1
+          }
+        ]
+      },
+      "error": "invalid_manifest"
+    },
+    {
+      "name": "chunk too large",
+      "manifest": {
+        "chunkSize": 1048577,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "file",
+            "size": 1
+          }
+        ]
+      },
+      "error": "invalid_manifest"
+    },
+    {
+      "name": "traversal",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "../a",
+            "kind": "file",
+            "size": 1
+          }
+        ]
+      },
+      "error": "unsafe_path"
+    },
+    {
+      "name": "negative time",
+      "manifest": {
+        "chunkSize": 262144,
+        "entries": [
+          {
+            "id": 1,
+            "path": "a",
+            "kind": "file",
+            "size": 1,
+            "modifiedAt": -1
+          }
+        ]
+      },
+      "error": "invalid_manifest"
+    }
+  ]
+}

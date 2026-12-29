@@ -6,7 +6,25 @@ Filer is a native application family: a Windows/Linux desktop client and a nativ
 
 ## Project status
 
-Planning and implementation specification. No application code is included yet.
+Phase 0. The Windows app runs and transfers files with a test peer on the same PC. **It cannot be used with an iPhone yet**: the iOS code is only a connection spike, which builds in CI but has not run on a phone. There is no Linux app, though the shared engine passes its tests on Linux. Wired transfer is not supported. See the [requirement status](docs/07-implementation/P0-CHECKLIST.md) and the [spike results](docs/07-implementation/SPIKES.md).
+
+## Build and test
+
+Requires the .NET 10 SDK.
+
+```powershell
+dotnet test Filer.slnx
+```
+
+Run the Windows app (Windows 11 only; a development build also needs the Windows App Runtime 2.7):
+
+```powershell
+dotnet run --project src/desktop/Filer.Windows -c Release
+```
+
+Check its memory, CPU and responsiveness with `scripts/measure-windows.ps1`, which needs Python; the limits are in [ADR-0010](docs/adr/0010-resource-budget.md).
+
+`src/desktop` holds the shared .NET libraries and the Windows app, `src/ios` the Swift package and spike app, `tools/Filer.SpikeHost` a console host for device tests, and `tests/protocol-fixtures` the golden files that both languages must pass.
 
 ## Start here
 

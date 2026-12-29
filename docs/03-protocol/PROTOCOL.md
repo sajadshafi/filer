@@ -2,6 +2,8 @@
 
 Do not call this FTP in code or documentation; FTP is already associated with File Transfer Protocol. Use FWP (Filer Wire Protocol).
 
+The exact v1 encoding is in [WIRE-FORMAT.md](WIRE-FORMAT.md), which wins where the two differ.
+
 ## Goals
 
 Transport-independent transfer semantics, authenticated encrypted connections, streaming large files, explicit version negotiation and room for resume.
@@ -41,7 +43,7 @@ Binary data frames carry transfer ID, file ID, chunk index, offset and bytes. De
 
 ## Manifest
 
-Manifest includes transfer ID, entries, stable entry IDs, normalized relative path, kind (file/directory), declared size, optional modified time, SHA-256 for files and negotiated chunk size. Optional per-chunk digests can support resume.
+Manifest includes transfer ID, entries, stable entry IDs, normalized relative path, kind (file/directory), declared size, optional modified time, and negotiated chunk size. The SHA-256 of each file follows its data in `file_end`, so that the sender reads each file once ([ADR-0004](../adr/0004-wire-format.md)). Optional per-chunk digests can support resume.
 
 Paths are transfer-relative, never absolute. Reject `..`, absolute paths, drive/UNC prefixes, invalid/duplicate normalized paths, control characters, Windows reserved names, path collisions and file/directory collisions. Reject symlinks, hard links and special files in v1. Cap entry count, string length, path length and total manifest bytes.
 
@@ -63,7 +65,7 @@ Resume can follow v1: persist transfer/file IDs, chunk size and durable verified
 
 ## Error codes
 
-`unsupported_version`, `authentication_failed`, `pairing_expired`, `consent_denied`, `invalid_manifest`, `unsafe_path`, `name_conflict`, `insufficient_storage`, `integrity_mismatch`, `peer_disconnected`, `cancelled`, `timeout`, `transport_unavailable`, `permission_denied`, `internal_error`. Do not expose stack traces or absolute local paths to peer.
+`unsupported_version`, `protocol_error`, `authentication_failed`, `pairing_expired`, `consent_denied`, `invalid_manifest`, `unsafe_path`, `name_conflict`, `insufficient_storage`, `integrity_mismatch`, `peer_disconnected`, `cancelled`, `timeout`, `transport_unavailable`, `permission_denied`, `internal_error`. Do not expose stack traces or absolute local paths to peer.
 
 ## Compatibility
 

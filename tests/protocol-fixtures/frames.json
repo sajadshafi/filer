@@ -1,0 +1,135 @@
+{
+  "frames": [
+    {
+      "name": "ping",
+      "type": 3,
+      "hex": "465750310300000000000000",
+      "payloadHex": ""
+    },
+    {
+      "name": "control",
+      "type": 1,
+      "hex": "4657503101000000000000167b2276223a312c2274797065223a227061757365227d",
+      "payloadHex": "7b2276223a312c2274797065223a227061757365227d"
+    },
+    {
+      "name": "data",
+      "type": 2,
+      "hex": "4657503102000000000000250f8fad5bd9cb469fa16570867728950e0000000700000002000000000008000066696c6572",
+      "payloadHex": "0f8fad5bd9cb469fa16570867728950e0000000700000002000000000008000066696c6572"
+    },
+    {
+      "name": "error",
+      "type": 4,
+      "hex": "4657503104000000000000027b7d",
+      "payloadHex": "7b7d"
+    }
+  ],
+  "headers": [
+    {
+      "name": "max control",
+      "hex": "465750310100000000100000",
+      "type": 1,
+      "length": 1048576,
+      "valid": true
+    },
+    {
+      "name": "control too large",
+      "hex": "465750310100000000100001",
+      "type": 1,
+      "length": 1048577,
+      "valid": false
+    },
+    {
+      "name": "control too small",
+      "hex": "465750310100000000000001",
+      "type": 1,
+      "length": 1,
+      "valid": false
+    },
+    {
+      "name": "max data",
+      "hex": "465750310200000000100020",
+      "type": 2,
+      "length": 1048608,
+      "valid": true
+    },
+    {
+      "name": "data too large",
+      "hex": "465750310200000000100021",
+      "type": 2,
+      "length": 1048609,
+      "valid": false
+    },
+    {
+      "name": "data without file bytes",
+      "hex": "465750310200000000000020",
+      "type": 2,
+      "length": 32,
+      "valid": false
+    },
+    {
+      "name": "ping with payload",
+      "hex": "465750310300000000000001",
+      "type": 3,
+      "length": 1,
+      "valid": false
+    },
+    {
+      "name": "type zero",
+      "hex": "465750310000000000000002",
+      "type": 0,
+      "length": 2,
+      "valid": false
+    },
+    {
+      "name": "type five",
+      "hex": "465750310500000000000002",
+      "type": 5,
+      "length": 2,
+      "valid": false
+    },
+    {
+      "name": "length high bit",
+      "hex": "465750310100000080000002",
+      "type": 1,
+      "length": 2147483650,
+      "valid": false
+    },
+    {
+      "name": "length all ones",
+      "hex": "4657503101000000ffffffff",
+      "type": 1,
+      "length": 4294967295,
+      "valid": false
+    },
+    {
+      "name": "bad magic",
+      "hex": "465750320300000000000000",
+      "valid": false
+    },
+    {
+      "name": "tls record instead of frame",
+      "hex": "160301020001000001fc0303",
+      "valid": false
+    },
+    {
+      "name": "flags set",
+      "hex": "465750310301000000000000",
+      "valid": false
+    },
+    {
+      "name": "reserved set",
+      "hex": "465750310300000100000000",
+      "valid": false
+    }
+  ],
+  "dataHeader": {
+    "payloadHex": "0f8fad5bd9cb469fa16570867728950e0000000700000002000000000008000066696c6572",
+    "transferId": "0f8fad5b-d9cb-469f-a165-70867728950e",
+    "fileId": 7,
+    "chunkIndex": 2,
+    "offset": 524288,
+    "bytesHex": "66696c6572"
+  }
+}

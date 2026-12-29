@@ -39,6 +39,7 @@ src/
     Filer.Desktop.Protocol/
     Filer.Desktop.Transport/
     Filer.Desktop.Storage/
+    Filer.Desktop.App/      # UI logic shared by both desktop apps, no UI types
     Filer.Windows/
     Filer.Linux/
   ios/
@@ -86,10 +87,20 @@ stateDiagram-v2
  Paused --> Connecting
  Verifying --> Completed
  Verifying --> Failed
+ Queued --> Failed
+ Queued --> Cancelled
+ Connecting --> Failed
+ Connecting --> Cancelled
+ AwaitingConsent --> Failed
+ Paused --> Failed
+ Paused --> Cancelled
+ Verifying --> Cancelled
  Completed --> [*]
  Failed --> [*]
  Cancelled --> [*]
 ```
+
+Every state before the end can fail or be cancelled, because the peer or the user can go away at any time. Each file also has its own state: pending, transferring, verifying, completed, skipped, failed or cancelled.
 
 Validate transitions centrally. Progress must be monotonic within each file. A file is complete only after digest verification and safe commit.
 
@@ -97,6 +108,6 @@ Validate transitions centrally. Progress must be monotonic within each file. A f
 
 Persist only active/resumable transfer metadata. Store credentials in OS-protected storage (Keychain on iOS). Define retention and cleanup for partial files and revoked peers.
 
-## ADRs to create
+## ADRs
 
-Windows UI framework; Linux UI toolkit; target OS baselines; TLS identity and pairing scheme; wire framing/limits; resume chunk size; wired transport go/no-go; iOS document-picker and lifecycle policy.
+See [docs/adr](../adr/README.md). They cover: Windows UI framework; Linux UI toolkit; target OS baselines; TLS identity and pairing scheme; wire framing/limits; resume chunk size; wired transport go/no-go; iOS document-picker and lifecycle policy.

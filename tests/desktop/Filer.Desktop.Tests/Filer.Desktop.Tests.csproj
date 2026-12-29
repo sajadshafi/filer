@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <ProjectReference Include="../../../src/desktop/Filer.Desktop.Protocol/Filer.Desktop.Protocol.csproj" />
+    <ProjectReference Include="../../../src/desktop/Filer.Desktop.Core/Filer.Desktop.Core.csproj" />
+    <ProjectReference Include="../../../src/desktop/Filer.Desktop.Storage/Filer.Desktop.Storage.csproj" />
+    <ProjectReference Include="../../../src/desktop/Filer.Desktop.App/Filer.Desktop.App.csproj" />
+    <ProjectReference Include="../../../src/desktop/Filer.Desktop.Transport/Filer.Desktop.Transport.csproj" />
+    <None Include="../../protocol-fixtures/*.json" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
