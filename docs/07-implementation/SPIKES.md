@@ -13,6 +13,7 @@ Run on 28 December 2026 on one PC: Windows 11 build 26300, .NET SDK 10.0.401. Th
 | Windows app: pairing by typed code, then receiving 2 GB, 8 GB and 5,000 files | Pass, SHA-256 equal; see [ADR-0010](../adr/0010-resource-budget.md) |
 | iOS package tests, macOS CI | Pass |
 | Desktop tests, Linux CI | Pass |
+| iPhone app in a simulator, macOS CI: connect, receive, share a photo from Photos, reconnect without a code | See the latest CI run; screenshots are attached to it |
 | iPhone (29 December): scan the QR code, pick and hash a file | Pass |
 | iPhone on the same Wi-Fi: pair with the Windows app | Pass once, after three attempts that timed out. The cause was not found |
 | **iPhone: sending or receiving a file** | **Not run** |

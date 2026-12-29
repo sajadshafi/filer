@@ -30,4 +30,4 @@ trap finish EXIT
 xcrun simctl bootstatus "$device" -b
 TEST_RUNNER_FILER_WORK="$work" xcodebuild test-without-building "${build[@]}" -resultBundlePath "$work/result.xcresult" 2>&1 | grep -vE "^    |^$" | tail -80
 ls -l "$work/desktop-inbox"
-[ -n "$(ls "$work/desktop-inbox")" ]
+file "$work/desktop-inbox/"* | grep "image data" # The shared photo arrived, and is a photo.

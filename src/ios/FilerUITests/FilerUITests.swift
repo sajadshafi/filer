@@ -69,17 +69,19 @@ final class FilerUITests: XCTestCase {
         shot("4b share sheet")
         if !filer.waitForExistence(timeout: 5) { photos.cells["More"].firstMatch.tap() }
         tap(filer)
-        let opened = app.wait(for: .runningForeground, timeout: 20)
-        shot("5 after sharing, opened by itself: \(opened)")
-        if !opened { app.activate() }
+        sleep(8)
+        shot("5 after sharing") // Shows whether iOS let the extension open the app.
+        app.activate()
         XCTAssertTrue(app.staticTexts["1 file ready to send"].waitForExistence(timeout: 20))
         shot("6 ready to send")
         // The computer was remembered in the first test, so the app reconnects without a code.
         let send = app.buttons.matching(NSPredicate(format: "label == 'Send' AND enabled == true")).firstMatch
         for _ in 0..<2 where app.alerts["Receive files?"].waitForExistence(timeout: 15) { app.alerts.buttons["Decline"].tap() }
         tap(send)
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Done and verified'")).firstMatch
-            .waitForExistence(timeout: 60))
+        // The first test's transfer is still listed, so wait for the second one.
+        let done = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Done and verified'"))
+        for _ in 0..<60 where done.count < 2 { sleep(1) }
         shot("7 sent")
+        XCTAssertEqual(done.count, 2)
     }
 }
